@@ -17,10 +17,11 @@
 ## 2. Controls and input
 
 - [x] Keyboard movement, jump, crouch, bark, interact and pause verified with real key events
-- [x] Touch buttons for move left/right, jump, crouch, bark and interact verified with real CDP touch events
+- [x] Touch buttons for move left/right, jump, crouch and bark verified with real CDP touch events
 - [x] Multi-touch (move right + jump together) works
 - [x] Touch HUD pause and resume taps work
 - [x] Keyboard focus order, `Tab`, `Enter`/`Space` and `Escape` menu navigation verified
+- [ ] Touch DIG / SQUEEZE (interact) button pressed in gameplay — button is present and sized in the touch UI, but its press was not exercised
 - [ ] Touch-only full playthrough (all levels, boss, ending, menus) — only touch gameplay controls and HUD pause/resume were tested
 - [ ] Touch `pointercancel`/`lostpointercapture` and window `blur`/`visibilitychange` cleanup exercised at runtime (defensive `clearTouchState()` code added; pause/resume path tested)
 

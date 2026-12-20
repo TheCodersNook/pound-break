@@ -77,7 +77,7 @@
 - Movement and jump measurements from real input runs: run speed `vx = 335 px/s`; jump leaves ground 612 → apex about 480 → lands 612 in about 0.73 s; crouch toggles held/released cleanly; bark cooldown starts 0 → 0.21 s.
 - Each chapter was completed with real inputs at 100 HP end health. Level 5 boss (5 HP) was defeated while the player stayed at 100 HP, using bark on the recover window after jumping the net. No boss HP, damage, level geometry or checkpoint changes were needed.
 - Touch controls (`qa/touch.js`, real CDP touch events on a touch-emulated page): touch UI active with buttons `◀`, `▶`, `SNEAK`, `DIG / SQUEEZE`, `BARK`, `JUMP`; button boxes left 88×88, right 88×88, down 63×36, bark 60×60, jump 86×86, action 81×36. Move right x 130→266 (`vx=335`, active class on), move left x 298→190 (`vx=-335`), jump y 612→545→612, crouch held true→released false, bark cooldown 0→0.21, multi-touch RIGHT+JUMP x 152→305 with y 612→506→612, HUD pause/resume taps work. **0 console errors, 0 page errors, 1 request.**
-- Visual spot checks on captured screenshots: title, touch layout, Level Complete stars, boss K.O. screen, ending screen, Level Select cards and persistence screens all rendered the expected content and layout.
+- Visual spot checks on captured screenshots: title, touch layout, Level Complete stars, boss K.O. screen and ending screen rendered the expected content and layout. Level Select and persistence screens were verified from logged DOM text; their screenshots (`level-select.png`, `persistence-levels.png`, `persistence-ending.png`) were captured but not individually reviewed.
 - Performance: the in-game debug meter read about **54 fps** on the title screen in headless Chromium at 1280×720.
 
 **Found**
@@ -110,7 +110,7 @@
 
 - **Original checklist/QA notes:** the shared ZIP had only `apollo-pound-break-v1.html`; `AAA-CHECKLIST.md` was recreated from the shipped features and requirements, not recovered from the interrupted session.
 - **Browsers:** only Chromium (Playwright) was tested; Firefox, Safari, Edge and real phone/tablet hardware are untested.
-- **Touch depth:** touch gameplay buttons (move both ways, jump, crouch, bark, multi-touch, interact button present) and HUD pause/resume passed; a full touch-only playthrough of all levels, boss, ending and menus was not run. Touch blur/visibility cleanup paths were not separately driven at runtime.
+- **Touch depth:** touch gameplay buttons (move both ways, jump, crouch, bark, multi-touch) and HUD pause/resume passed; the DIG / SQUEEZE button is present in the touch UI but its press was not exercised in gameplay, and a full touch-only playthrough of all levels, boss, ending and menus was not run. Touch blur/visibility cleanup paths were not separately driven at runtime.
 - **Collectibles / 3 stars:** all chapters are completable, but 100% collection (40/40 toys, 30/30 bones, 10/10 golden paws) and 3-star ratings on every chapter are unproven. Best verified run: 21/40 toys, 24/30 bones, 2/10 golden paws, 9/15 stars.
 - **Human balance:** difficulty was validated with an automated autopilot, not human players. One boss strategy was exercised (bait → jump net → bark on recover); alternate boss phases/guard-summon edge cases and every enemy/trap/car/route were not exhaustively tested. Chapter 3’s first car/pit timing is tight and adds 25 HP damage on a late jump.
 - **Audio:** AudioContext state, track switching, mute and volume persistence were verified; music/SFX were not heard or judged for quality/mix (headless browser).
