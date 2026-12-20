@@ -11,7 +11,7 @@
 - [x] Zero console errors, page errors and failed requests across all automated runs
 - [x] Deterministic rebuild: `build.py` outputs 5,951,790 bytes, SHA-256 `442d009a…348de`
 - [x] Favicon embedded, so HTTP boots no longer request `/favicon.ico`
-- [x] GitHub Pages live at `https://thecodersnook.github.io/pound-break/` with HTTPS; serves 5,951,790 bytes matching the local SHA-256 and starts Chapter 1 with real keys
+- [x] GitHub Pages live at `https://thecodersnook.github.io/pound-break/` with HTTPS, deployed from `main` by `.github/workflows/pages.yml`; serves 5,951,790 bytes matching the local SHA-256 and starts Chapter 1 with real keys
 - [ ] Original `AAA-CHECKLIST.md`/QA notes from the interrupted session preserved (not present in the shared ZIP)
 - [ ] Booted in browsers other than Chromium (Firefox, Safari, Edge) — not tested
 
