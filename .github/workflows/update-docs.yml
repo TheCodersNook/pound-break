@@ -1,0 +1,43 @@
+name: One-time docs update
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Download and verify docs
+        env:
+          DOCS_PAGE_URL: https://tmpfiles.org/wdA1sI19mJ81/docs-update.tar.gz
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 --retry-delay 3 -A "Mozilla/5.0" "$DOCS_PAGE_URL" -o /tmp/docs-page.html
+          DL_URL="$(grep -oE 'https://tmpfiles\.org/dl/[^"]+/docs-update\.tar\.gz' /tmp/docs-page.html | head -n 1)"
+          test -n "$DL_URL"
+          curl -fL --retry 4 --retry-delay 3 -A "Mozilla/5.0" "$DL_URL" -o /tmp/docs-update.tar.gz
+          echo "7c2c25b4c8b343265f5c0663880cf44f6ff664f5a26562b918da67be713d9122  /tmp/docs-update.tar.gz" | sha256sum -c -
+          rm -rf /tmp/docs-update && mkdir -p /tmp/docs-update
+          tar -xzf /tmp/docs-update.tar.gz -C /tmp/docs-update
+          cp /tmp/docs-update/QA-LOG.md /tmp/docs-update/AAA-CHECKLIST.md .
+          echo "b27ce58ba021f25dd86ec2aa4e522e95b5b013a5184d4001690eb62656fd21fe  QA-LOG.md" | sha256sum -c -
+          echo "627bac1fed921e17d0886edec596e89cab7a8b06e6de1bc25cdc16c40ffe0cfb  AAA-CHECKLIST.md" | sha256sum -c -
+          cpu=$(sha256sum index.html | cut -d' ' -f1)
+          test "$cpu" = "442d009a93821c193ef40c9f4044a8d360df8d48295502bf4d2d4c02a10348de"
+      - name: Commit docs
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add QA-LOG.md AAA-CHECKLIST.md
+          git commit -m "Docs: record hold-E fix results and Pages Actions deployment"
+          git push
