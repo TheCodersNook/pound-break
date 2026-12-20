@@ -4,31 +4,36 @@
 
 ## 1. Build, boot and packaging
 
-- [x] Single self-contained `index.html` boots from `file://` and `http://`
+- [x] Single self-contained `index.html` boots from `file://`, `http://` and live GitHub Pages
 - [x] All 141 hand-drawn PNGs from `assets/` are embedded by `build.py` (142 data URIs including the favicon)
 - [x] Zero `http(s)://` URLs and zero external script/style/fetch references in the built file
 - [x] Zero external requests when served or opened from disk (browser-observed)
 - [x] Zero console errors, page errors and failed requests across all automated runs
-- [x] Deterministic rebuild: `build.py` outputs 5,951,433 bytes, SHA-256 `536f2fdf…a0dd9`
+- [x] Deterministic rebuild: `build.py` outputs 5,951,790 bytes, SHA-256 `442d009a…348de`
 - [x] Favicon embedded, so HTTP boots no longer request `/favicon.ico`
+- [x] GitHub Pages live at `https://thecodersnook.github.io/pound-break/` with HTTPS; serves 5,951,790 bytes matching the local SHA-256 and starts Chapter 1 with real keys
 - [ ] Original `AAA-CHECKLIST.md`/QA notes from the interrupted session preserved (not present in the shared ZIP)
 - [ ] Booted in browsers other than Chromium (Firefox, Safari, Edge) — not tested
 
 ## 2. Controls and input
 
 - [x] Keyboard movement, jump, crouch, bark, interact and pause verified with real key events
+- [x] Hold `E` opens dig piles and squeeze gaps while walking up to them
+- [x] Hold `E` works anywhere the 135 px hold prompt is shown (prompt radius and action reach now match)
+- [x] Held `E` recovers through auto-repeat keydowns after a window blur (progress resumes and the block opens)
 - [x] Touch buttons for move left/right, jump, crouch and bark verified with real CDP touch events
+- [x] Touch DIG / SQUEEZE button press-and-hold verified with real CDP touch events (highlights, progresses to 1.00, opens squeeze gap)
 - [x] Multi-touch (move right + jump together) works
 - [x] Touch HUD pause and resume taps work
 - [x] Keyboard focus order, `Tab`, `Enter`/`Space` and `Escape` menu navigation verified
-- [ ] Touch DIG / SQUEEZE (interact) button pressed in gameplay — button is present and sized in the touch UI, but its press was not exercised
 - [ ] Touch-only full playthrough (all levels, boss, ending, menus) — only touch gameplay controls and HUD pause/resume were tested
 - [ ] Touch `pointercancel`/`lostpointercapture` and window `blur`/`visibilitychange` cleanup exercised at runtime (defensive `clearTouchState()` code added; pause/resume path tested)
+- [ ] Non-QWERTY keyboard layouts that move the letter E to another physical key — not tested
 
 ## 3. Core loop and content
 
 - [x] Title → opening story → chapters 1–5 with interstitial stories → Warden Grimsby boss → reunion ending → level select, keyboard only
-- [x] All five chapters completable through normal gameplay inputs
+- [x] All five chapters completable through normal gameplay inputs, each at 100 HP end health in the final run
 - [x] Boss defeated through gameplay only: 5 HP → 0, gate opens, player finishes at 100 HP (no debug skip)
 - [x] Final ending story has 4 panels including “Reunion”; ending screen shows “APOLLO IS HOME”
 - [x] Ending → Level Select reachable with keyboard; all five cards unlocked
@@ -57,16 +62,16 @@
 
 ## 5. Performance and robustness
 
-- [x] Full keyboard playthrough completes with zero console/page errors (152.8 s wall clock)
+- [x] Full keyboard playthrough completes with zero console/page errors (134.5 s wall clock, final build)
 - [x] Headless Chromium 1280×720 boots at about 54 fps on the title screen (game's debug FPS meter)
 - [ ] Real-GPU desktop/mobile performance profiling and long-session memory/leak soak — not done
 - [ ] Window blur / tab visibility auto-pause verified at runtime — not exercised
 
 ## 6. QA and release
 
-- [x] Five QA passes (boot/assets, core loop, menus/save, feel/balance, publish dry run) recorded in `QA-LOG.md`
-- [x] Reproducible QA harness in `qa/` with raw logs/JSON in `qa/evidence/` and screenshots captured
+- [x] Five QA passes (boot/assets, core loop, menus/save, feel/balance, publish dry run) plus the follow-up hold-E fix recorded in `QA-LOG.md`
+- [x] Reproducible QA harness in `qa/` (including `action-hold.js`) with raw logs/JSON and screenshots in `qa/evidence/`
 - [x] Publish dry run: static self-contained scan, offline `file://` boot and play, zero external requests
-- [x] Published to public repo `TheCodersNook/pound-break` (`main`) with remote `index.html` hash matching the local build
+- [x] Published to public repo `TheCodersNook/pound-break` (`main`) with README, QA docs, original upload, sources, assets, harness and evidence
 - [ ] CI workflow running the Playwright suite on every push — not set up (harness needs Playwright + local server)
 - [ ] Independent audit or human sign-off — not done

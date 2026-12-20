@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "elapsedSec": 152.775,
+  "elapsedSec": 134.468,
   "results": [
     {
       "level": 1,
@@ -10,7 +10,7 @@
         "bones": 5,
         "gold": 1,
         "score": 3250,
-        "time": 16.78269999999994,
+        "time": 16.649399999999908,
         "digs": 1,
         "stuns": 3,
         "checkpoints": 4
@@ -25,11 +25,11 @@
         "bonesTotal": 6,
         "gold": 1,
         "goldTotal": 2,
-        "time": 16.78269999999994,
+        "time": 16.649399999999908,
         "baseScore": 3250,
-        "timeBonus": 266,
+        "timeBonus": 267,
         "healthBonus": 300,
-        "score": 3816,
+        "score": 3817,
         "stars": 2,
         "health": 100
       }
@@ -42,7 +42,7 @@
         "bones": 5,
         "gold": 0,
         "score": 1825,
-        "time": 19.199199999999966,
+        "time": 19.182649999999935,
         "digs": 1,
         "stuns": 6,
         "checkpoints": 4
@@ -57,7 +57,7 @@
         "bonesTotal": 6,
         "gold": 0,
         "goldTotal": 2,
-        "time": 19.199199999999966,
+        "time": 19.182649999999935,
         "baseScore": 1825,
         "timeBonus": 262,
         "healthBonus": 300,
@@ -73,10 +73,10 @@
         "toys": 2,
         "bones": 4,
         "gold": 0,
-        "score": 2025,
-        "time": 38.63099999999994,
+        "score": 1875,
+        "time": 22.265499999999857,
         "digs": 1,
-        "stuns": 10,
+        "stuns": 4,
         "checkpoints": 4
       },
       "result": {
@@ -89,11 +89,11 @@
         "bonesTotal": 6,
         "gold": 0,
         "goldTotal": 2,
-        "time": 38.63099999999994,
-        "baseScore": 2025,
-        "timeBonus": 223,
+        "time": 22.265499999999857,
+        "baseScore": 1875,
+        "timeBonus": 255,
         "healthBonus": 300,
-        "score": 2548,
+        "score": 2430,
         "stars": 1,
         "health": 100
       }
@@ -106,7 +106,7 @@
         "bones": 5,
         "gold": 1,
         "score": 3025,
-        "time": 20.431500000000113,
+        "time": 20.26560000000005,
         "digs": 1,
         "stuns": 4,
         "checkpoints": 4
@@ -121,7 +121,7 @@
         "bonesTotal": 6,
         "gold": 1,
         "goldTotal": 2,
-        "time": 20.431500000000113,
+        "time": 20.26560000000005,
         "baseScore": 3025,
         "timeBonus": 259,
         "healthBonus": 300,
@@ -138,7 +138,7 @@
         "bones": 5,
         "gold": 0,
         "score": 5500,
-        "time": 44.26360000000002,
+        "time": 43.247500000000166,
         "digs": 1,
         "stuns": 5,
         "checkpoints": 5
@@ -153,11 +153,11 @@
         "bonesTotal": 6,
         "gold": 0,
         "goldTotal": 2,
-        "time": 44.26360000000002,
+        "time": 43.247500000000166,
         "baseScore": 5500,
-        "timeBonus": 211,
+        "timeBonus": 214,
         "healthBonus": 300,
-        "score": 6011,
+        "score": 6014,
         "stars": 2,
         "health": 100
       }
@@ -182,59 +182,59 @@
     },
     "best": {
       "1": {
-        "score": 3816,
-        "time": 16.78269999999994,
+        "score": 3817,
+        "time": 16.649399999999908,
         "toys": 7,
         "bones": 5,
         "gold": 1,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797728135155
+        "date": 1797730729343
       },
       "2": {
         "score": 2387,
-        "time": 19.199199999999966,
+        "time": 19.182649999999935,
         "toys": 4,
         "bones": 5,
         "gold": 0,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797728155974
+        "date": 1797730750169
       },
       "3": {
-        "score": 2548,
-        "time": 38.63099999999994,
+        "score": 2430,
+        "time": 22.265499999999857,
         "toys": 2,
         "bones": 4,
         "gold": 0,
         "stars": 1,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797728196564
+        "date": 1797730774279
       },
       "4": {
         "score": 3584,
-        "time": 20.431500000000113,
+        "time": 20.26560000000005,
         "toys": 4,
         "bones": 5,
         "gold": 1,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797728219236
+        "date": 1797730796568
       },
       "5": {
-        "score": 6011,
-        "time": 44.26360000000002,
+        "score": 6014,
+        "time": 43.247500000000166,
         "toys": 4,
         "bones": 5,
         "gold": 0,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797728265786
+        "date": 1797730842003
       }
     },
     "settings": {

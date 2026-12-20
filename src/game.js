@@ -1221,7 +1221,9 @@ function updateActions(p, L, inp, dt) {
     addPopup('Gate unlocked! +150', keyGate.cx, GY - 140, '#ffe9b8', 24, 1.3);
     AUDIO.sfx('gate'); spawnDust(keyGate.cx, GY, 0.8); spawnFx2(1, 3, keyGate.cx, GY - 90, 0.8, 0.6);
   }
-  const target = nearestBlock(p, L, ['dig', 'squeeze'], 86);
+  // Same reach as the on-screen prompt (drawPrompts shows it within 135px),
+  // so holding E works anywhere "[E] Hold to dig/squeeze" is visible.
+  const target = nearestBlock(p, L, ['dig', 'squeeze'], 135);
   p.actionTarget = target;
   if (target && inp.action && !p.dead) {
     if (!p.actionLock) { p.actionLock = true; p.actionTarget = target; p.vx = 0; }
@@ -2714,7 +2716,15 @@ function frame(now) {
 function onKeyDown(e) {
   const code = e.code;
   const tag = (e.target && e.target.tagName) || '';
-  if (e.repeat) { if (S.state === 'playing' && (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight')) e.preventDefault(); return; }
+  if (e.repeat) {
+    // Keep held keys registered. A blur, pause or state change can clear the
+    // key set while a key is still physically down; auto-repeat must restore it.
+    if (S.state === 'playing') {
+      if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') e.preventDefault();
+      S.keys.add(code);
+    }
+    return;
+  }
   AUDIO.unlock();
   if (S.state === 'story') {
     if (code === 'Space' || code === 'Enter') { if (tag === 'BUTTON') return; e.preventDefault(); storyNext(); }

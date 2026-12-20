@@ -7,7 +7,7 @@
 [STORY] opening 5/5: Chapter 1 · The Pound [chapter card]
 [KEY] Story opening finished -> state=playing
 [LEVEL 1] START KENNEL BREAK at x=130 hp=100
-[LEVEL 1] COMPLETE KENNEL BREAK: time=16.8s hp=100 toys=7/8 bones=5/6 score=3816 stars=2
+[LEVEL 1] COMPLETE KENNEL BREAK: time=16.6s hp=100 toys=7/8 bones=5/6 score=3817 stars=2
 [KEY] Tab focus: #btnNextLevel "NEXT CHAPTER →"
 [STORY] beat1 1/3: Chapter 2 · The Great Escape [chapter card]
 [STORY] beat1 2/3: A Promise in the Dark
@@ -21,7 +21,7 @@
 [STORY] beat2 3/3: Neon and Rain
 [KEY] Story beat2 finished -> state=playing
 [LEVEL 3] START CITY NIGHTS at x=130 hp=100
-[LEVEL 3] COMPLETE CITY NIGHTS: time=38.6s hp=100 toys=2/8 bones=4/6 score=2548 stars=1
+[LEVEL 3] COMPLETE CITY NIGHTS: time=22.3s hp=100 toys=2/8 bones=4/6 score=2430 stars=1
 [KEY] Tab focus: #btnNextLevel "NEXT CHAPTER →"
 [STORY] beat3 1/4: Chapter 4 · Park & River [chapter card]
 [STORY] beat3 2/4: The Flyer
@@ -29,7 +29,7 @@
 [STORY] beat3 4/4: No More Running
 [KEY] Story beat3 finished -> state=playing
 [LEVEL 4] START RIVER RUN at x=130 hp=100
-[LEVEL 4] COMPLETE RIVER RUN: time=20.4s hp=100 toys=4/8 bones=5/6 score=3584 stars=2
+[LEVEL 4] COMPLETE RIVER RUN: time=20.3s hp=100 toys=4/8 bones=5/6 score=3584 stars=2
 [KEY] Tab focus: #btnNextLevel "NEXT CHAPTER →"
 [STORY] beat4 1/4: Chapter 5 · The Way Home [chapter card]
 [STORY] beat4 2/4: Almost Home
@@ -38,7 +38,7 @@
 [KEY] Story beat4 finished -> state=playing
 [LEVEL 5] START HOMEWARD at x=160 hp=100
 [PROOF] BOSS DEFEATED by gameplay: boss.hp=0/5 state=defeated gate=true playerHp=100
-[LEVEL 5] COMPLETE HOMEWARD: time=44.3s hp=100 toys=4/8 bones=5/6 score=6011 stars=2
+[LEVEL 5] COMPLETE HOMEWARD: time=43.2s hp=100 toys=4/8 bones=5/6 score=6014 stars=2
 [KEY] Tab focus: #btnNextLevel "FINAL CUTSCENE →"
 [STORY] ending 1/4: The Gate Swings Open
 [STORY] ending 2/4: Maya and Sam
@@ -48,11 +48,11 @@
 [ENDING] state=ending overlay=screenEnding saveUnlocked=5 completed=1,2,3,4,5
 [KEY] Tab focus: "LEVEL SELECT" (levels)
 [LEVEL SELECT] cards=5 locked=0
-[LEVEL SELECT] 1: CHAPTER 1 KENNEL BREAK Slip out of Cell B-2, find the kennel key and sneak past the night guards. Best 3816 · 0:16.7 Toys 7/8 · Bones 5 REPLAY
+[LEVEL SELECT] 1: CHAPTER 1 KENNEL BREAK Slip out of Cell B-2, find the kennel key and sneak past the night guards. Best 3817 · 0:16.6 Toys 7/8 · Bones 5 REPLAY
 [LEVEL SELECT] 2: CHAPTER 2 YARD RUN Cross the pound yard at dawn and climb toward the open road. Best 2387 · 0:19.1 Toys 4/8 · Bones 5 REPLAY
-[LEVEL SELECT] 3: CHAPTER 3 CITY NIGHTS Follow the scent through rain, traffic and the city pet shop window. Best 2548 · 0:38.6 Toys 2/8 · Bones 4 REPLAY
-[LEVEL SELECT] 4: CHAPTER 4 RIVER RUN Leap the river, outwit the rangers and keep the golden park behind you. Best 3584 · 0:20.4 Toys 4/8 · Bones 5 REPLAY
-[LEVEL SELECT] 5: CHAPTER 5 HOMEWARD One last street. One last warden. One front door that means everything. Best 6011 · 0:44.2 Toys 4/8 · Bones 5 REPLAY
+[LEVEL SELECT] 3: CHAPTER 3 CITY NIGHTS Follow the scent through rain, traffic and the city pet shop window. Best 2430 · 0:22.2 Toys 2/8 · Bones 4 REPLAY
+[LEVEL SELECT] 4: CHAPTER 4 RIVER RUN Leap the river, outwit the rangers and keep the golden park behind you. Best 3584 · 0:20.2 Toys 4/8 · Bones 5 REPLAY
+[LEVEL SELECT] 5: CHAPTER 5 HOMEWARD One last street. One last warden. One front door that means everything. Best 6014 · 0:43.2 Toys 4/8 · Bones 5 REPLAY
 [SAVE] unlocked=5 completed=1,2,3,4,5 bestStars=2,2,1,2,2
 [CHECKS] consoleErrors=0 pageErrors=0 failedRequests=0 totalRequests=1 externalRequests=0
-[PROOF] FULL PLAYTHROUGH PASSED in 152.8s
+[PROOF] FULL PLAYTHROUGH PASSED in 134.5s

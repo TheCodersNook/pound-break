@@ -177,7 +177,7 @@ async function playLevel(page, opts = {}) {
           const dEnd = curSeg.x + curSeg.w - p.x;
           if (gap > 4 && carDangerAtLanding(L, next.x)) {
             // Stop well before the edge so the passing car cannot clip us.
-            if (dEnd > 0 && dEnd <= 140) waitingForCar = true;
+            if (dEnd > 0 && dEnd <= 250) waitingForCar = true;
           } else if (gap > 4 && dEnd > 0 && dEnd <= 48) {
             wantJump = true;
           }

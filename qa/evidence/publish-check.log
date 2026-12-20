@@ -1,7 +1,7 @@
-[BUILD] index.html bytes=5951433 (5.68 MiB) sha256=536f2fdfebe137d43f8a5cd682420e2a36e77d3c3d34d4269c5d6683fe1a0dd9
+[BUILD] index.html bytes=5951790 (5.68 MiB) sha256=442d009a93821c193ef40c9f4044a8d360df8d48295502bf4d2d4c02a10348de
 [BUILD] embeddedAssets=141 badDataUris=0 dataUrisInFile=142 scriptTags=2
 [STATIC] httpUrls=0 externalResourceRefs=0
-[FILE BOOT] state=title overlay=screenTitle fps=54.0 saveUnlocked=1
+[FILE BOOT] state=title overlay=screenTitle fps=54.2 saveUnlocked=1
 [IMAGES] domImgs=29 withSrc=26 dataUri=26 dormantPlaceholders=completeMedal,koBanner,koPortrait broken=0 canvas=1280x720
 [FILE PLAY] after opening story: state=playing idx=0 level=1 hp=100
 [IMAGES] broken runtime images=0
