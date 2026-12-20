@@ -23,7 +23,7 @@ const S = {
   prev: { jump: false, bark: false },
   qaInput: {}, timeScale: 1, touchMode: false,
   story: null, save: null, cpIndex: -1, levelStats: null, lastResult: null,
-  introTimer: 0, fade: 0, dynBlockPrompt: null, bossHintAt: -99,
+  introTimer: 0, fade: 0, dynBlockPrompt: null, bossHintAt: -99, resumeIdx: null,
   debug: { fps: 60, frames: 0, acc: 0, lastFpsT: 0 }
 };
 
@@ -120,6 +120,22 @@ function drawTiled(ctx, key, offsetX, y, alpha) {
   if (alpha !== undefined) ctx.globalAlpha *= alpha;
   let x = ((offsetX % W) + W) % W - W;
   for (; x < W; x += W) ctx.drawImage(im, x + 0, y || 0);
+  ctx.restore();
+}
+function drawBackdropTiled(ctx, key, offsetX, alpha) {
+  const im = IMG[key];
+  if (!im) return;
+  const tw = im.width || W;
+  ctx.save();
+  if (alpha !== undefined) ctx.globalAlpha *= alpha;
+  // Mirrored tiling: each copy flips so both sky edges meet the same pixels,
+  // which removes the hard vertical seam between background tiles.
+  const first = Math.floor(-offsetX / tw) - 1;
+  for (let n = first; n * tw + offsetX < W; n++) {
+    const x = n * tw + offsetX, mirror = ((n % 2) + 2) % 2 === 1;
+    if (mirror) { ctx.save(); ctx.translate(x + tw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0); ctx.restore(); }
+    else ctx.drawImage(im, x, 0);
+  }
   ctx.restore();
 }
 function drawTiledY(ctx, key, offsetX, offsetY, alpha) {
@@ -417,11 +433,11 @@ function sign(L, x, text, dy) { L.signs.push({ x, y: GY - (dy === undefined ? 17
 function checkpoint(L, x, y) { L.checkpoints.push({ x, y: y === undefined ? GY : y, active: false }); }
 function addWarden(L, x1, x2, opts) {
   opts = opts || {};
-  L.wardens.push({ kind: 'warden', x: opts.start !== undefined ? opts.start : (x1 + x2) / 2, y: opts.y !== undefined ? opts.y : GY, x1, x2, dir: opts.dir || 1, speed: opts.speed || 74, chaseSpeed: opts.chaseSpeed || 150, vision: opts.vision || 285, state: 'patrol', stun: 0, stunTotal: 0, timer: 0, attackCd: 0, loseTimer: 0, hitDone: false, homeX: opts.start !== undefined ? opts.start : (x1 + x2) / 2, homeDir: opts.dir || 1, flash: 0 });
+  L.wardens.push({ kind: 'warden', x: opts.start !== undefined ? opts.start : (x1 + x2) / 2, y: opts.y !== undefined ? opts.y : GY, x1, x2, dir: opts.dir || 1, speed: opts.speed || 74, chaseSpeed: opts.chaseSpeed || 150, vision: opts.vision || 285, state: 'patrol', stun: 0, stunTotal: 0, timer: 0, attackCd: 0, loseTimer: 0, hitDone: false, homeX: opts.start !== undefined ? opts.start : (x1 + x2) / 2, homeDir: opts.dir || 1, flash: 0, rewarded: false });
 }
 function addGuard(L, x1, x2, opts) {
   opts = opts || {};
-  L.guards.push({ kind: 'guard', x: opts.start !== undefined ? opts.start : (x1 + x2) / 2, y: opts.y !== undefined ? opts.y : GY, x1, x2, dir: opts.dir || 1, speed: opts.speed || 138, chaseSpeed: opts.chaseSpeed || 238, vision: opts.vision || 240, state: 'patrol', stun: 0, stunTotal: 0, timer: 0, attackCd: 0, loseTimer: 0, homeX: opts.start !== undefined ? opts.start : (x1 + x2) / 2, homeDir: opts.dir || 1, flash: 0, summoned: !!opts.summoned, fled: false, defeated: false });
+  L.guards.push({ kind: 'guard', x: opts.start !== undefined ? opts.start : (x1 + x2) / 2, y: opts.y !== undefined ? opts.y : GY, x1, x2, dir: opts.dir || 1, speed: opts.speed || 138, chaseSpeed: opts.chaseSpeed || 238, vision: opts.vision || 240, state: 'patrol', stun: 0, stunTotal: 0, timer: 0, attackCd: 0, loseTimer: 0, homeX: opts.start !== undefined ? opts.start : (x1 + x2) / 2, homeDir: opts.dir || 1, flash: 0, summoned: !!opts.summoned, fled: false, defeated: false, rewarded: false });
 }
 function addTrap(L, x, opts) {
   opts = opts || {};
@@ -468,7 +484,7 @@ function level1() {
     tile: 'tile_kennel_floor', bgComposite: 'pound_kennels', music: 'pound', introTitle: 'KENNEL BREAK',
     light: { tint: 'rgba(20,36,58,0.16)' }
   });
-  ground(L, 0, 780); ground(L, 930, 1200); ground(L, 2280, 1220); ground(L, 3660, 1050);
+  ground(L, 0, 780); ground(L, 930, 1200); ground(L, 2280, 1220); ground(L, 3660, 1340);
   lowgate(L, 1010, 150);
   plat(L, 1950, 524, 140); plat(L, 2740, 496, 190); plat(L, 3170, 505, 150);
   addBlock(L, 'squeeze', 3880); addBlock(L, 'dig', 4180); addBlock(L, 'gate_key', 4450, { h: 194 });
@@ -480,24 +496,24 @@ function level1() {
 
   // 8 lost toys
   item(L, 'toy', 330, 560); item(L, 'toy', 972, 560); item(L, 'toy', 1470, 560);
-  item(L, 'toy', 2000, 474); item(L, 'toy', 2790, 448, 'tennis_ball'); item(L, 'toy', 3238, 456);
+  item(L, 'toy', 2000, 480); item(L, 'toy', 2790, 448, 'tennis_ball'); item(L, 'toy', 3238, 456);
   item(L, 'toy', 3475, 560); item(L, 'toy', 4020, 560);
   // 5 bones + 1 buried in the dirt pile
-  item(L, 'bone', 600, 560); item(L, 'bone', 1650, 560); item(L, 'bone', 2045, 470);
+  item(L, 'bone', 600, 560); item(L, 'bone', 1650, 560); item(L, 'bone', 2045, 480);
   item(L, 'bone', 2570, 560); item(L, 'bone', 3385, 560);
-  item(L, 'gold', 2045, 408); item(L, 'gold', 4315, 548);
+  item(L, 'gold', 2045, 442); item(L, 'gold', 4315, 560);
   item(L, 'key', 2860, 446);
 
   addScent(L, [[170, GY], [690, GY], [770, 555], [960, GY], [1250, GY], [1420, GY], [1900, GY], [2010, 524], [2230, GY], [2340, GY], [2660, GY], [2780, 540], [2870, 496], [2935, 496], [3010, GY], [3170, GY], [3400, GY], [3540, GY], [3610, 560], [3710, GY], [3880, GY], [4010, GY], [4180, GY], [4330, GY], [4500, GY], [4600, GY]]);
 
-  sign(L, 235, 'Move: A / D  or  ← / →      Jump: SPACE');
-  sign(L, 555, 'Crouch: S or ↓   —   sneak past guards');
-  sign(L, 1240, 'Bark: F   —   stun wardens and guard dogs', 204);
-  sign(L, 3810, 'Hold E: squeeze through the gap', 204);
-  sign(L, 4110, 'Hold E: dig up the dirt pile', 204);
-  sign(L, 4370, 'Locked gate: find the kennel key', 204);
+  sign(L, 245, 'Move: A / D or ← / →   ·   Jump: SPACE');
+  sign(L, 650, 'Crouch: S or ↓ — sneak past guards');
+  sign(L, 1360, 'Bark: F — stun wardens and guards', 176);
+  sign(L, 3810, 'Hold E: squeeze through', 204);
+  sign(L, 4110, 'Hold E: dig the dirt pile', 204);
+  sign(L, 4380, 'Find the kennel key', 204);
 
-  prop(L, 'doghouse', 70, GY, 0.5, { alpha: 0.96 });
+  prop(L, 'food_bowl', 95, GY, 0.5);
   prop(L, 'blanket', 175, GY, 0.55);
   prop(L, 'food_bowl', 270, GY, 0.5);
   prop(L, 'cage_crate', 690, GY, 0.58);
@@ -505,7 +521,6 @@ function level1() {
   prop(L, 'cardboard_box', 2310, GY, 0.5);
   prop(L, 'cage_crate', 3685, GY, 0.62);
   prop(L, 'blanket', 3760, GY, 0.5);
-  prop(L, 'kennel_bars', 4650, GY, 0.62, { alpha: 0.65 });
   return finalizeLevel(L);
 }
 
@@ -517,10 +532,10 @@ function level2() {
   });
   ground(L, 0, 640); ground(L, 790, 930); ground(L, 1870, 1060); ground(L, 3100, 1040); ground(L, 4300, 1120);
   lowgate(L, 980, 130); lowgate(L, 4580, 130);
-  plat(L, 360, 528, 140); plat(L, 1460, 505, 140); plat(L, 2640, 500, 150); plat(L, 3560, 500, 170); plat(L, 4800, 500, 150);
+  plat(L, 360, 528, 140); plat(L, 1210, 505, 140); plat(L, 2640, 500, 150); plat(L, 3560, 500, 170); plat(L, 4800, 500, 150);
   addBlock(L, 'dig', 2120); addBlock(L, 'squeeze', 2340);
   checkpoint(L, 850); checkpoint(L, 1930); checkpoint(L, 3180); checkpoint(L, 4380);
-  addWarden(L, 1060, 1340, { start: 1320, dir: -1, vision: 282, chaseSpeed: 146 });
+  addWarden(L, 1125, 1370, { start: 1370, dir: -1, vision: 282, chaseSpeed: 146 });
   addGuard(L, 1390, 1650, { start: 1630, dir: -1, chaseSpeed: 236 });
   addWarden(L, 2560, 2830, { start: 2800, dir: -1, vision: 282, chaseSpeed: 148 });
   addTrap(L, 2435, { kind: 'thorn' });
@@ -530,19 +545,19 @@ function level2() {
 
   // 8 lost toys
   item(L, 'toy', 300, 560); item(L, 'toy', 430, 476, 'frisbee'); item(L, 'toy', 1045, 578);
-  item(L, 'toy', 1220, 560, 'tennis_ball'); item(L, 'toy', 1530, 454); item(L, 'toy', 2250, 560);
-  item(L, 'toy', 2715, 450); item(L, 'toy', 3645, 450);
+  item(L, 'toy', 1220, 560, 'tennis_ball'); item(L, 'toy', 1280, 454); item(L, 'toy', 2250, 560);
+  item(L, 'toy', 2715, 450); item(L, 'toy', 4865, 448);
   // 5 bones + 1 buried
   item(L, 'bone', 520, 560); item(L, 'bone', 2750, 560); item(L, 'bone', 3600, 462, 'bone');
   item(L, 'bone', 4420, 560); item(L, 'bone', 4510, 560);
-  item(L, 'gold', 2735, 405); item(L, 'gold', 3690, 405);
+  item(L, 'gold', 2735, 405); item(L, 'gold', 4875, 392);
   item(L, 'heart', 4220, 560);
 
   addScent(L, [[170, GY], [620, GY], [705, 560], [860, GY], [1000, GY], [1140, GY], [1300, GY], [1450, GY], [1640, GY], [1720, GY], [1800, 560], [1900, GY], [2120, GY], [2300, GY], [2420, GY], [2560, GY], [2760, GY], [2900, GY], [2970, 560], [3160, GY], [3320, GY], [3560, GY], [3650, GY], [3860, GY], [4140, GY], [4220, 560], [4340, GY], [4540, GY], [4640, GY], [4780, GY], [5000, GY], [5120, GY], [5200, GY]]);
 
-  sign(L, 205, 'Hold Jump for a higher leap   ·   Mind the dawg-dogs', 235);
+  sign(L, 205, 'Hold Jump for a higher leap   ·   Mind the guard dogs', 235);
   sign(L, 835, 'Sneak under the low bar   ·   F: bark', 208);
-  sign(L, 3110, 'Every 3 bones mends one heart', 208);
+  sign(L, 3110, 'Every 3 bones restores 25 health', 208);
   sign(L, 4330, 'Almost out — the road is just ahead', 208);
 
   prop(L, 'doghouse', 55, GY, 0.6);
@@ -560,31 +575,31 @@ function level2() {
 
 function level3() {
   const L = newLevel(LEVEL_META[2], {
-    width: 6360, spawnX: 130, goalX: 5820, goalLabel: 'CITY LIMIT', objective: 'Follow the scent through the rainy city',
+    width: 6360, spawnX: 130, goalX: 5900, goalLabel: 'CITY LIMIT', objective: 'Follow the scent through the rainy city',
     tile: 'tile_pavement', bgFar: 'city_street_night_far', bgMid: 'city_street_night_mid', music: 'city', introTitle: 'CITY NIGHTS',
     weather: [{ img: 'weather_rain', alpha: 0.72, sx: 0.9, sy: 0.0, drift: 0, fall: 520, slant: 70 }], light: { tint: 'rgba(8,16,44,0.2)' }
   });
-  ground(L, 0, 760); ground(L, 930, 1080); ground(L, 2180, 1140); ground(L, 3500, 1180); ground(L, 4850, 1100);
+  ground(L, 0, 760); ground(L, 930, 1080); ground(L, 2180, 1140); ground(L, 3500, 1180); ground(L, 4850, 1510);
   lowgate(L, 990, 120);
-  plat(L, 280, 520, 150); plat(L, 1230, 510, 140); plat(L, 1580, 500, 150); plat(L, 2400, 500, 160); plat(L, 2860, 510, 150); plat(L, 4330, 490, 160);
+  plat(L, 560, 520, 150); plat(L, 1230, 510, 140); plat(L, 1580, 500, 150); plat(L, 2400, 500, 160); plat(L, 2860, 510, 150); plat(L, 4330, 490, 160);
   addBlock(L, 'dig', 3760); addBlock(L, 'squeeze', 4070);
   checkpoint(L, 620); checkpoint(L, 1900); checkpoint(L, 3580); checkpoint(L, 4920);
   addWarden(L, 1160, 1430, { start: 1400, dir: -1, vision: 282, chaseSpeed: 148 });
   addGuard(L, 1490, 1750, { start: 1730, dir: -1, chaseSpeed: 236 });
   addWarden(L, 4230, 4520, { start: 4500, dir: -1, vision: 284, chaseSpeed: 148 });
-  addCar(L, 2100, 3380, -1, 330, 3000, 0.7);
-  addCar(L, 4820, 6000, 1, 350, 5240, 0.5);
-  addCar(L, 4820, 6000, -1, 315, 5760, 1.8);
+  addCar(L, 2190, 3310, -1, 330, 3000, 0.7);
+  addCar(L, 4870, 5770, 1, 350, 5240, 0.5);
+  addCar(L, 4870, 5770, 1, 295, 4940, 2.4);
 
   // 8 lost toys
-  item(L, 'toy', 355, 470); item(L, 'toy', 600, 560); item(L, 'toy', 1350, 460);
-  item(L, 'toy', 1650, 450, 'tennis_ball'); item(L, 'toy', 2480, 450); item(L, 'toy', 2925, 460, 'frisbee');
+  item(L, 'toy', 625, 468); item(L, 'toy', 600, 560); item(L, 'toy', 1350, 460);
+  item(L, 'toy', 1650, 450, 'tennis_ball'); item(L, 'toy', 2480, 450); item(L, 'toy', 3210, 560, 'frisbee');
   item(L, 'toy', 4410, 440); item(L, 'toy', 5490, 560);
   // 5 bones + 1 buried
-  item(L, 'bone', 480, 560); item(L, 'bone', 1265, 460); item(L, 'bone', 2985, 460);
+  item(L, 'bone', 545, 560); item(L, 'bone', 1265, 460); item(L, 'bone', 2985, 460);
   item(L, 'bone', 4000, 560); item(L, 'bone', 5000, 560);
   item(L, 'gold', 2520, 392); item(L, 'gold', 4450, 392);
-  item(L, 'sausage', 1940, 540);
+  item(L, 'sausage', 1940, 560);
 
   addScent(L, [[170, GY], [580, GY], [690, 560], [880, GY], [1100, GY], [1500, GY], [1900, GY], [2010, GY], [2100, 560], [2300, GY], [2600, GY], [2800, GY], [3100, GY], [3400, GY], [3580, GY], [3760, GY], [3980, GY], [4070, GY], [4200, GY], [4500, GY], [4680, GY], [4770, 560], [4930, GY], [5200, GY], [5500, GY], [5820, GY]]);
 
@@ -615,31 +630,31 @@ function level4() {
     tile: 'tile_grass', bgFar: 'park_river_far', bgMid: 'park_river_mid', music: 'park', introTitle: 'RIVER RUN',
     weather: [{ img: 'weather_fog', alpha: 0.24, sx: 0.3, drift: 8 }, { img: 'weather_godrays', alpha: 0.5, sx: 0.08, drift: 0 }], light: { tint: 'rgba(255,235,160,0.06)' }
   });
-  ground(L, 0, 640); ground(L, 800, 800); ground(L, 1760, 950); ground(L, 2880, 1000); ground(L, 4055, 1050); ground(L, 5265, 900);
-  plat(L, 280, 520, 150); plat(L, 1100, 500, 160); plat(L, 2240, 490, 160); plat(L, 3340, 500, 150); plat(L, 4500, 500, 150);
+  ground(L, 0, 640); ground(L, 800, 800); ground(L, 1760, 950); ground(L, 2880, 1000); ground(L, 4055, 1050); ground(L, 5265, 1295);
+  plat(L, 280, 520, 150); plat(L, 1100, 500, 160); plat(L, 2240, 490, 160); plat(L, 3110, 500, 150); plat(L, 4500, 500, 150);
   addBlock(L, 'squeeze', 2580); addBlock(L, 'dig', 3650);
   checkpoint(L, 500); checkpoint(L, 1850); checkpoint(L, 2970); checkpoint(L, 4150);
-  addWarden(L, 2140, 2460, { start: 2440, dir: -1, vision: 282, chaseSpeed: 146 });
+  addWarden(L, 2040, 2200, { start: 2190, dir: -1, vision: 282, chaseSpeed: 146 });
   addGuard(L, 3260, 3520, { start: 3490, dir: -1, chaseSpeed: 234 });
   addTrap(L, 4640, { kind: 'snap' });
   addWarden(L, 4800, 5030, { start: 5000, dir: -1, vision: 282, chaseSpeed: 148 });
-  addTrap(L, 5750, { kind: 'thorn' });
+  addTrap(L, 5520, { kind: 'thorn' });
 
   // 8 lost toys
   item(L, 'toy', 355, 470, 'tennis_ball'); item(L, 'toy', 1180, 450); item(L, 'toy', 1500, 560, 'frisbee');
-  item(L, 'toy', 2320, 440); item(L, 'toy', 3415, 450, 'tennis_ball'); item(L, 'toy', 4575, 450);
+  item(L, 'toy', 2320, 440); item(L, 'toy', 3185, 450, 'tennis_ball'); item(L, 'toy', 4575, 450);
   item(L, 'toy', 4435, 560); item(L, 'toy', 5560, 560, 'frisbee');
   // 5 bones + 1 buried
   item(L, 'bone', 460, 560); item(L, 'bone', 1320, 560); item(L, 'bone', 2000, 560);
   item(L, 'bone', 2385, 442); item(L, 'bone', 4360, 560);
-  item(L, 'gold', 3390, 395); item(L, 'gold', 5900, 560);
-  item(L, 'fish', 1680, 530); item(L, 'fish', 3965, 520); item(L, 'heart', 5060, 560);
+  item(L, 'gold', 3160, 392); item(L, 'gold', 5900, 560);
+  item(L, 'fish', 1380, 560); item(L, 'fish', 3800, 560); item(L, 'heart', 5060, 560);
 
   addScent(L, [[170, GY], [560, GY], [650, 558], [850, GY], [1180, GY], [1460, GY], [1540, GY], [1680, 558], [1800, GY], [2000, GY], [2140, GY], [2460, GY], [2580, GY], [2670, GY], [2800, GY], [2970, GY], [3240, GY], [3650, GY], [3800, GY], [3880, GY], [3970, 552], [4090, GY], [4440, GY], [4640, GY], [4800, GY], [5040, GY], [5140, GY], [5220, 558], [5400, GY], [5750, GY], [5990, GY]]);
 
   sign(L, 205, 'Water is deep. Jump every gap — fish heal Apollo.', 228);
   sign(L, 1810, 'Sneak or bark. Hold E at the narrow fence gap.', 214);
-  sign(L, 4160, 'The bridge to the park gate is just ahead.', 214);
+  sign(L, 3820, 'Cross the bridge to the park gate.', 214);
 
   prop(L, 'tree', 55, GY, 0.72);
   prop(L, 'puddle', 890, GY, 0.6);
@@ -650,8 +665,7 @@ function level4() {
   prop(L, 'bridge', 3965, GY + 52, 0.86);
   prop(L, 'tree', 5320, GY, 0.78);
   prop(L, 'boat_dock', 5200, GY + 22, 0.6, { alpha: 0.9 });
-  prop(L, 'tree', 6070, GY, 0.8);
-  prop(L, 'mud_patch', 5520, GY, 0.5, { alpha: 0.75 });
+  prop(L, 'mud_patch', 5640, GY, 0.5, { alpha: 0.75 });
   return finalizeLevel(L);
 }
 
@@ -661,7 +675,7 @@ function level5() {
     tile: 'tile_grass', bgFar: 'neighborhood_golden_far', bgMid: 'neighborhood_golden_mid', music: 'homecoming', introTitle: 'HOMEWARD',
     weather: [{ img: 'weather_godrays', alpha: 0.62, sx: 0.06, drift: 2 }], light: { tint: 'rgba(255,170,70,0.08)' }, bossActiveAt: 4480
   });
-  ground(L, 0, 700); ground(L, 860, 880); ground(L, 1900, 900); ground(L, 2960, 1000); ground(L, 4120, 1800);
+  ground(L, 0, 700); ground(L, 860, 880); ground(L, 1900, 900); ground(L, 2960, 1000); ground(L, 4120, 2500);
   lowgate(L, 960, 130);
   plat(L, 430, 510, 140); plat(L, 1210, 500, 150); plat(L, 2560, 490, 160); plat(L, 3500, 492, 160);
   addBlock(L, 'dig', 2180); addBlock(L, 'squeeze', 2400); addBlock(L, 'gate_boss', 5520, { h: 204 });
@@ -675,18 +689,18 @@ function level5() {
   // 8 lost toys
   item(L, 'toy', 500, 458); item(L, 'toy', 662, 560); item(L, 'toy', 1285, 448, 'tennis_ball');
   item(L, 'toy', 2295, 560); item(L, 'toy', 2640, 440); item(L, 'toy', 3590, 440, 'frisbee');
-  item(L, 'toy', 3880, 560); item(L, 'toy', 4370, 560);
+  item(L, 'toy', 3880, 560); item(L, 'toy', 4340, 560);
   // bones: 5 items + 1 buried
   item(L, 'bone', 350, 560); item(L, 'bone', 905, 560); item(L, 'bone', 2085, 560);
   item(L, 'bone', 3110, 560); item(L, 'bone', 3535, 465);
   item(L, 'gold', 2705, 388); item(L, 'gold', 3628, 390);
-  item(L, 'sausage', 4380, 560); item(L, 'heart', 5450, 560);
+  item(L, 'sausage', 4410, 556); item(L, 'heart', 5450, 560);
 
   addScent(L, [[200, GY], [690, GY], [760, 556], [900, GY], [1000, GY], [1080, GY], [1280, GY], [1440, GY], [1620, GY], [1740, GY], [1820, 556], [1930, GY], [2180, GY], [2300, GY], [2460, GY], [2560, GY], [2800, GY], [2960, GY], [3040, GY], [3200, GY], [3450, GY], [3500, GY], [3740, GY], [3960, GY], [4040, 556], [4160, GY], [4470, GY], [4820, GY], [5200, GY], [5480, GY], [5520, GY], [5600, GY], [5705, GY]]);
 
   sign(L, 210, 'Home is close. Follow the golden scent paws.', 232);
   sign(L, 930, 'One last quiet stretch — then the front gate.', 212);
-  sign(L, 4210, 'Warden Grimsby waits ahead.  Bark when he lowers his net!', 236);
+  sign(L, 4060, 'Dodge his swing — then bark while his net is down!', 236);
 
   prop(L, 'doghouse', 78, GY, 0.6);
   prop(L, 'blanket', 180, GY, 0.5, { alpha: 0.85 });
@@ -695,7 +709,7 @@ function level5() {
   prop(L, 'tree', 405, GY, 0.72);
   prop(L, 'mailbox', 905, GY, 0.52);
   prop(L, 'tree', 3290, GY, 0.72);
-  prop(L, 'doghouse', 3810, GY, 0.55);
+  prop(L, 'food_bowl', 3810, GY, 0.5);
   prop(L, 'blanket', 5465, GY, 0.46, { alpha: 0.9 });
   prop(L, 'house_home', 5730, GY, 1.0);
   prop(L, 'mailbox', 5550, GY, 0.46, { alpha: 0.9 });
@@ -737,99 +751,86 @@ const STORIES = {
       { bg: 'home_interior', track: 'pound', title: 'A Knock at the Door', text: 'Then a knock. The City Pound warden has a net, a rulebook, and no patience for dogs without a leash.',
         actors: [actor('owners_emotions_sheet', 0, [0], 360, 612, 0.8, false, 2), actor('owners_emotions_sheet', 1, [0], 475, 612, 0.8, false, 2), actor('apollo_sheet', 4, [0, 1], 615, 612, 1.02, false, 5), actor('warden_sheet', 2, [0, 1, 2, 3], 1010, 612, 0.92, true, 10)],
         bursts: [{ text: 'WOOF!', x: 735, y: 400, rot: -0.12, size: 36 }],
-        speeches: [{ x: 1005, y: 330, w: 260, lines: ['No leash? No license?', 'That dog comes with me.'], tail: 260 }],
+        speeches: [{ x: 1000, y: 320, w: 260, lines: ['No leash? No license?', 'That dog comes with me.'], tail: 1000 }],
         portraits: [{ key: 'apollo_expr_scared', x: 130, y: 175, size: 112 }, { key: 'warden_angry', x: 1170, y: 175, size: 118 }] },
-      { bg: 'pound_kennels', track: 'pound', title: 'Cell B-2', text: 'By morning, Apollo wakes behind bars. Around him: Biscuit, Old Duke and little Pepper — three friends who bark softly in the dark.',
-        actors: [actor('apollo_sheet', 4, [0], 290, 606, 0.94, false, 2), actor('pound_dogs_emotions_sheet', 0, [0], 500, 606, 1.0, false, 2), actor('pound_dogs_emotions_sheet', 1, [0], 675, 606, 1.0, false, 2), actor('pound_dogs_emotions_sheet', 2, [0], 850, 606, 0.96, false, 2), actor('warden_sheet', 1, [0, 1, 2, 3], 1100, 608, 0.84, false, 7)],
-        thoughts: [THOUGHT_HOME(285, 360, 140)], labels: [{ text: 'Biscuit', x: 500, y: 486 }, { text: 'Old Duke', x: 675, y: 486 }, { text: 'Pepper', x: 850, y: 486 }],
-        bursts: [{ text: 'woof...', x: 588, y: 430, rot: 0.06, size: 21 }, { text: 'woof', x: 758, y: 438, rot: 0.08, size: 18 }],
-        portraits: [{ key: 'apollo_expr_sad', x: 125, y: 175, size: 105 }, { key: 'warden_smug', x: 1180, y: 160, size: 105 }] },
+      { bg: 'pound_kennels', track: 'pound', title: 'Cell B-2', text: 'By morning, Apollo wakes in open Cell B-2. Next door: Biscuit, Old Duke and little Pepper — three friends who bark softly in the dark.',
+        actors: [actor('apollo_sheet', 0, [0, 1], 445, 588, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 0, [0], 705, 588, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 1, [0], 955, 588, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 2, [0], 1080, 588, 0.88, false, 2)],
+        thoughts: [THOUGHT_HOME(430, 356, 132)], labels: [{ text: 'Biscuit', x: 705, y: 478 }, { text: 'Old Duke', x: 955, y: 478 }, { text: 'Pepper', x: 1080, y: 478 }],
+        bursts: [{ text: 'woof...', x: 770, y: 420, rot: 0.06, size: 21 }, { text: 'woof', x: 1008, y: 430, rot: 0.08, size: 18 }] },
       { bg: 'pound_kennels', track: 'escape', title: 'The Latch', text: 'The latch was never locked. One push, and Cell B-2 swings open. Apollo looks back once... then follows the scent of home.',
-        actors: [actor('pound_dogs_emotions_sheet', 0, [1], 250, 606, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 1, [1], 410, 606, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 2, [1], 560, 606, 0.86, false, 2), actor('apollo_sheet', 1, [0, 1, 2, 3, 4, 5], 760, 606, 1.0, false, 11), actor('warden_sheet', 0, [0, 1], 1080, 608, 0.84, true, 2)],
-        fx2: [{ row: 1, col: 1, x: 1110, y: 430, scale: 0.6 }], bursts: [{ text: 'WOOF!', x: 880, y: 380, rot: -0.08, size: 34 }],
-        thoughts: [THOUGHT_HOME(690, 355, 125)], portraits: [{ key: 'apollo_expr_determined', x: 1180, y: 170, size: 110 }] },
+        actors: [actor('pound_dogs_emotions_sheet', 0, [1], 172, 588, 0.88, false, 2), actor('pound_dogs_emotions_sheet', 1, [1], 765, 588, 0.88, false, 2), actor('pound_dogs_emotions_sheet', 2, [1], 1060, 588, 0.86, false, 2), actor('apollo_sheet', 1, [0, 1, 2, 3, 4, 5], 500, 588, 0.96, false, 11)],
+        fx2: [{ row: 1, col: 3, x: 630, y: 300, scale: 0.62 }], bursts: [{ text: 'WOOF!', x: 625, y: 352, rot: -0.08, size: 32 }],
+        thoughts: [THOUGHT_HOME(450, 340, 120)] },
       { chapter: 'chapter_card_1', track: 'escape', title: 'Chapter 1 · The Pound', text: 'Every journey home begins with one open gate. Find the kennel key, slip past the night guards, and escape Block B.' }
     ]
   },
   beat1: {
     panels: [
-      { chapter: 'chapter_card_2', track: 'escape', title: 'Chapter 2 · The Great Escape', text: 'The yard is quiet at dawn. If Apollo can reach the fence line, the road is his.' },
-      { bg: 'pound_kennels', track: 'pound', title: 'A Promise in the Dark', text: 'Behind him, Biscuit, Old Duke and Pepper press to their bars. They bark softly — stay safe. Come back for us.',
-        actors: [actor('pound_dogs_emotions_sheet', 0, [1], 290, 606, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 1, [1], 445, 606, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 2, [1], 590, 606, 0.86, false, 2), actor('apollo_sheet', 3, [0, 1, 2], 800, 606, 1.04, true, 6)],
-        bursts: [{ text: 'WOOF!', x: 690, y: 372, rot: -0.1, size: 38 }, { text: 'woof', x: 450, y: 455, rot: 0.05, size: 18 }],
-        thoughts: [THOUGHT_HOME(880, 350, 140)], portraits: [{ key: 'apollo_expr_determined', x: 1185, y: 165, size: 108 }] },
+      { bg: 'pound_kennels', track: 'pound', title: 'A Promise in the Dark', text: 'Behind him, Biscuit, Old Duke and Pepper press to their bars. They bark softly — woof, woof — and Apollo understands.',
+        actors: [actor('pound_dogs_emotions_sheet', 0, [1], 172, 588, 0.88, false, 2), actor('pound_dogs_emotions_sheet', 1, [1], 765, 588, 0.88, false, 2), actor('pound_dogs_emotions_sheet', 2, [1], 1060, 588, 0.86, false, 2), actor('apollo_sheet', 3, [0, 1, 2], 545, 588, 0.98, true, 6)],
+        bursts: [{ text: 'WOOF!', x: 560, y: 348, rot: -0.1, size: 34 }, { text: 'woof', x: 800, y: 430, rot: 0.05, size: 18 }],
+        thoughts: [THOUGHT_HOME(500, 332, 128)] },
       { bg: 'pound_kennels', track: 'escape', title: 'A Promise', text: 'Apollo barks once — a promise to remember them. Then he slips toward the yard, nose low, heart full of home.',
-        actors: [actor('pound_dogs_emotions_sheet', 0, [2], 290, 606, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 1, [2], 445, 606, 0.9, false, 2), actor('pound_dogs_emotions_sheet', 2, [2], 590, 606, 0.86, false, 2), actor('apollo_sheet', 1, [0, 1, 2, 3, 4, 5], 830, 606, 1.02, false, 11)],
-        thoughts: [THOUGHT_HOME(500, 370, 120)], bursts: [{ text: 'WOOF!', x: 722, y: 350, rot: 0.08, size: 30 }] }
+        actors: [actor('pound_dogs_emotions_sheet', 0, [2], 172, 588, 0.88, false, 2), actor('pound_dogs_emotions_sheet', 1, [2], 765, 588, 0.88, false, 2), actor('pound_dogs_emotions_sheet', 2, [2], 1060, 588, 0.86, false, 2), actor('apollo_sheet', 1, [0, 1, 2, 3, 4, 5], 560, 588, 0.98, false, 11)],
+        thoughts: [THOUGHT_HOME(640, 345, 122)], bursts: [{ text: 'WOOF!', x: 660, y: 344, rot: 0.08, size: 30 }] },
+      { chapter: 'chapter_card_2', track: 'escape', title: 'Chapter 2 · The Great Escape', text: 'The yard is quiet at dawn. If Apollo can reach the fence line, the road is his.' }
     ]
   },
   beat2: {
     panels: [
-      { chapter: 'chapter_card_3', track: 'city', title: 'Chapter 3 · City Streets', text: 'The city is loud, wet and full of wheels. Somewhere beyond the traffic, home is waiting.' },
-      { bg: 'pound_yard_sunset', track: 'escape', title: 'The Warden Wakes', text: 'Warden Grimsby finds the empty kennel and the open yard gate. His face turns the color of a bad storm.',
-        props: [{ img: 'animal_control_van', x: 990, y: 622, scale: 0.92, flip: true }],
-        actors: [actor('warden_sheet', 2, [0, 1, 2, 3], 650, 618, 1.1, true, 10), actor('guard_hurt_sheet', 0, [0, 1], 350, 618, 1.05, false, 3)],
-        speeches: [{ x: 670, y: 310, w: 270, lines: ['An escapee?', 'In MY pound?'], tail: 320 }],
-        fx2: [{ row: 0, col: 2, x: 760, y: 350, scale: 0.7 }], portraits: [{ key: 'warden_angry', x: 1160, y: 175, size: 122 }] },
-      { bg: 'city_rainy', track: 'city', title: 'Neon and Rain', text: 'Apollo follows the scent into the rain. Streetlamps flicker on. Every paw print points the same way — home.',
-        actors: [actor('apollo_sheet', 1, [0, 1, 2, 3, 4, 5], 520, 612, 1.05, false, 11)],
-        thoughts: [THOUGHT_HOME(600, 365, 135)], fx2: [{ row: 0, col: 3, x: 160, y: 300, scale: 0.7 }],
-        portraits: [{ key: 'apollo_expr_determined', x: 140, y: 175, size: 112 }] }
+      { bg: 'pound_yard_sunset', track: 'escape', title: 'The Warden Wakes', text: 'Warden Grimsby finds the empty kennel and the trampled trail across the yard. His face turns the color of a bad storm.',
+        props: [{ img: 'animal_control_van', x: 1000, y: 616, scale: 0.9 }],
+        actors: [actor('warden_sheet', 2, [0, 1, 2, 3], 650, 590, 1.06, true, 10), actor('guard_hurt_sheet', 0, [0, 1], 350, 590, 1.0, false, 3)],
+        speeches: [{ x: 770, y: 262, w: 250, lines: ['An escapee?', 'In MY pound?'], tail: 690 }],
+        fx2: [{ row: 0, col: 2, x: 790, y: 420, scale: 0.65 }] },
+      { bg: 'city_rainy', track: 'city', title: 'Rain and Streetlights', text: 'Apollo follows the scent into the rain. Streetlamps flicker on. Every paw print points the same way — home.',
+        actors: [actor('apollo_sheet', 1, [0, 1, 2, 3, 4, 5], 520, 588, 1.0, false, 11)],
+        thoughts: [THOUGHT_HOME(600, 342, 132)], fx2: [{ row: 0, col: 3, x: 160, y: 300, scale: 0.7 }] },
+      { chapter: 'chapter_card_3', track: 'city', title: 'Chapter 3 · City Streets', text: 'The city is loud, wet and full of wheels. Somewhere beyond the traffic, home is waiting.' }
     ]
   },
   beat3: {
     midpoint: true, panels: [
-      { chapter: 'chapter_card_4', track: 'park', title: 'Chapter 4 · Park & River', text: 'Beyond the city, the air turns green. A river, a park, and a whole lot of water stand between Apollo and home.' },
       { bg: 'city_rainy', track: 'city', title: 'The Flyer', text: 'In the city, a sheet of paper tumbles under Apollo\'s paw: LOST DOG — APOLLO. His owners have been searching every night.',
-        actors: [actor('apollo_sheet', 0, [0, 1, 2, 3], 360, 612, 1.05, false, 4)],
-        flyer: { x: 755, y: 392, rot: -0.07 }, thoughts: [THOUGHT_HOME(430, 370, 135)],
-        portraits: [{ key: 'owner_a_worried', x: 1010, y: 190, size: 108 }, { key: 'owner_b_worried', x: 1135, y: 190, size: 108 }] },
+        actors: [actor('apollo_sheet', 0, [0, 1, 2, 3], 330, 588, 1.0, false, 4)],
+        flyer: { x: 750, y: 462, rot: -0.05 }, thoughts: [THOUGHT_HOME(400, 342, 132)] },
       { bg: 'city_rainy', track: 'pound', title: 'The Twist', text: 'Then the warden\'s boots stop beside it. He has seen the flyer too — and he crumples it in his fist. They aren\'t waiting at home. They\'re out looking for him.',
-        actors: [actor('apollo_sheet', 0, [0, 1, 2, 3], 330, 612, 1.0, false, 4), actor('warden_sheet', 0, [0, 1], 760, 612, 1.06, true, 2)],
-        speeches: [{ x: 800, y: 305, w: 310, lines: ['Strays stay in the pound.', 'That\'s the rule.'], tail: 290 }],
-        crumple: { x: 900, y: 545 }, portraits: [{ key: 'apollo_expr_surprised', x: 125, y: 175, size: 112 }, { key: 'warden_smug', x: 1170, y: 175, size: 118 }] },
+        actors: [actor('apollo_sheet', 0, [0, 1, 2, 3], 310, 588, 0.98, false, 4), actor('warden_sheet', 0, [0, 1], 810, 588, 1.02, true, 2)],
+        speeches: [{ x: 810, y: 280, w: 310, lines: ['Strays stay in the pound.', 'That\'s the rule.'], tail: 810 }],
+        crumple: { x: 930, y: 532 } },
       { bg: 'city_rainy', track: 'escape', title: 'No More Running', text: 'For the first time, Apollo does not tuck his tail. WOOF! He is not running from the pound now. He is running toward his family.',
-        actors: [actor('apollo_sheet', 3, [0, 1, 2], 560, 612, 1.24, false, 6)],
-        bursts: [{ text: 'WOOF!', x: 760, y: 360, rot: -0.12, size: 52 }], fx2: [{ row: 2, col: 0, x: 1020, y: 430, scale: 1.1 }],
-        portraits: [{ key: 'apollo_expr_determined', x: 140, y: 175, size: 118 }, { key: 'apollo_expr_barking', x: 1140, y: 175, size: 118 }] }
+        actors: [actor('apollo_sheet', 3, [0, 1, 2], 560, 588, 1.16, false, 6)],
+        bursts: [{ text: 'WOOF!', x: 780, y: 350, rot: -0.12, size: 48 }], fx2: [{ row: 2, col: 0, x: 1000, y: 420, scale: 1.05 }] },
+      { chapter: 'chapter_card_4', track: 'park', title: 'Chapter 4 · Park & River', text: 'Beyond the city, the air turns green. A river, a park, and a whole lot of water stand between Apollo and home.' }
     ]
   },
   beat4: {
     panels: [
-      { chapter: 'chapter_card_5', track: 'homecoming', title: 'Chapter 5 · The Way Home', text: 'Golden light. White fences. The smell of his own front porch. Apollo is almost home.' },
       { bg: 'neighborhood_dawn', track: 'homecoming', title: 'Almost Home', text: 'The river bends into the old neighborhood. Maya and Sam\'s house is just beyond the next street — and Apollo can already smell the rug.',
-        actors: [actor('apollo_sheet', 6, [0, 1, 2, 3], 610, 612, 1.04, false, 8)],
-        thoughts: [THOUGHT_HOME(700, 365, 140)], portraits: [{ key: 'apollo_expr_in_love', x: 130, y: 175, size: 112 }] },
-      { chapter: 'chapter_card_6', track: 'boss', title: 'Final Chapter · Face the Warden', text: 'Bark when the warden lowers his net. Keep moving, keep brave — the front door is on the other side.' },
+        actors: [actor('apollo_sheet', 6, [0, 1, 2, 3], 610, 588, 1.0, false, 8)],
+        thoughts: [THOUGHT_HOME(700, 340, 138)] },
       { bg: 'neighborhood_golden', track: 'boss', title: 'The Warden\'s Last Stand', text: 'But someone is waiting at the corner — net in hand, jaw set. Warden Grimsby has followed the scent too. This is the final gate.',
-        actors: [actor('apollo_sheet', 4, [0], 460, 612, 1.02, false, 2), actor('warden_sheet', 3, [0], 865, 612, 1.14, true, 2)],
-        speeches: [{ x: 820, y: 295, w: 300, lines: ['One more step, Apollo,', 'and I\'ll—'], tail: 280 }],
-        fx2: [{ row: 0, col: 2, x: 950, y: 420, scale: 0.7 }],
-        portraits: [{ key: 'apollo_expr_determined', x: 125, y: 175, size: 112 }, { key: 'warden_angry', x: 1170, y: 175, size: 120 }] }
+        actors: [actor('apollo_sheet', 4, [0], 460, 588, 0.98, false, 2), actor('warden_sheet', 3, [0], 865, 588, 1.08, true, 2)],
+        speeches: [{ x: 845, y: 270, w: 300, lines: ['One more step, Apollo,', 'and I\'ll—'], tail: 865 }],
+        fx2: [{ row: 0, col: 2, x: 950, y: 400, scale: 0.65 }] },
+      { chapter: 'chapter_card_5', track: 'homecoming', title: 'Chapter 5 · The Way Home', text: 'One last street, one last warden, and the front door on the other side. Golden light, white fences, and the smell of home.' }
     ]
   },
   ending: {
     panels: [
-      { bg: 'neighborhood_golden', track: 'homecoming', title: 'The Gate Swings Open', text: 'The net falls. The gate swings wide. Golden light spills across the porch of the little house with the HOME sign.',
-        props: [{ img: 'house_home', x: 960, y: 622, scale: 1.02 }],
-        actors: [actor('warden_hurt_sheet', 1, [0], 260, 616, 0.95, false, 1), actor('apollo_sheet', 6, [0, 1, 2, 3], 610, 616, 0.92, false, 8)],
-        confetti: true, hearts: true, thoughts: [THOUGHT_HOME(700, 370, 125)],
-        portraits: [{ key: 'apollo_expr_victory', x: 120, y: 170, size: 112 }] },
+      { bg: 'neighborhood_golden', track: 'homecoming', title: 'The Gate Swings Open', text: 'The net falls. The way is clear. Golden light spills across the little houses at the end of the lane.',
+        actors: [actor('warden_hurt_sheet', 1, [0], 260, 588, 0.92, false, 1), actor('apollo_sheet', 6, [0, 1, 2, 3], 610, 588, 0.9, false, 8)],
+        confetti: true, hearts: true, thoughts: [THOUGHT_HOME(700, 344, 125)] },
       { bg: 'neighborhood_golden', track: 'homecoming', title: 'Maya and Sam', text: 'Maya and Sam freeze on the path. Then their faces break into the biggest smiles Apollo has ever seen.',
-        props: [{ img: 'house_home', x: 1020, y: 622, scale: 0.86 }],
-        actors: [actor('owners_emotions_sheet', 0, [2], 470, 612, 0.88, false, 2), actor('apollo_sheet', 6, [0, 1, 2, 3], 640, 614, 0.9, true, 8), actor('owners_emotions_sheet', 1, [2], 815, 612, 0.88, false, 2)],
-        hearts: true, bursts: [{ text: 'WOOF! WOOF!', x: 640, y: 342, rot: -0.05, size: 38 }],
-        portraits: [{ key: 'owner_a_overjoyed', x: 110, y: 170, size: 105 }, { key: 'apollo_expr_in_love', x: 1165, y: 170, size: 110 }] },
+        actors: [actor('owners_emotions_sheet', 0, [2], 470, 588, 0.86, false, 2), actor('apollo_sheet', 6, [0, 1, 2, 3], 640, 588, 0.88, true, 8), actor('owners_emotions_sheet', 1, [2], 815, 588, 0.86, false, 2)],
+        hearts: true, bursts: [{ text: 'WOOF! WOOF!', x: 640, y: 330, rot: -0.05, size: 36 }] },
       { bg: 'neighborhood_golden', track: 'title', title: 'Reunion', text: 'Apollo leaps into their arms. "WOOF! WOOF!" — which, in dog, means everything. "We looked everywhere for you," Sam laughs, tears on his glasses.',
-        props: [{ img: 'house_home', x: 1030, y: 622, scale: 0.84 }],
-        actors: [actor('owners_sheet', 1, [0, 1], 500, 614, 0.9, false, 3), actor('owners_sheet', 3, [0, 1], 790, 614, 0.9, true, 3), actor('apollo_sheet', 6, [0, 1, 2, 3], 645, 614, 0.94, false, 8)],
-        confetti: true, hearts: true, fx2: [{ row: 2, col: 2, x: 640, y: 320, scale: 1.15 }],
-        bursts: [{ text: 'WOOF! WOOF!', x: 470, y: 380, rot: -0.08, size: 30 }],
-        portraits: [{ key: 'owner_b_crying', x: 110, y: 165, size: 102 }, { key: 'apollo_expr_in_love', x: 1170, y: 165, size: 108 }] },
-      { bg: 'home_interior', track: 'title', title: 'Home at Last', text: 'That night, Apollo curls up on his favorite rug, warm and safe between the people he loves. The scent trail ends here. Home.',
-        actors: [actor('owners_emotions_sheet', 0, [2], 430, 616, 0.86, false, 2), actor('apollo_sheet', 0, [2], 640, 616, 1.03, false, 2), actor('owners_emotions_sheet', 1, [2], 850, 616, 0.86, false, 2)],
-        hearts: true, confetti: true, fx2: [{ row: 2, col: 2, x: 810, y: 390, scale: 0.9 }],
-        portraits: [{ key: 'apollo_expr_sleeping', x: 115, y: 170, size: 112 }, { key: 'owner_a_overjoyed', x: 1010, y: 170, size: 104 }, { key: 'owner_b_overjoyed', x: 1140, y: 170, size: 104 }] }
+        actors: [actor('owners_sheet', 1, [0, 1], 500, 588, 0.88, false, 3), actor('owners_sheet', 3, [0, 1], 790, 588, 0.88, true, 3), actor('apollo_sheet', 6, [0, 1, 2, 3], 645, 588, 0.92, false, 8)],
+        leap: true, confetti: true, hearts: true, fx2: [{ row: 2, col: 2, x: 640, y: 312, scale: 1.1 }],
+        bursts: [{ text: 'WOOF! WOOF!', x: 450, y: 360, rot: -0.08, size: 30 }] },
+      { bg: 'home_interior', night: true, track: 'title', title: 'Home at Last', text: 'That night, Apollo curls up on his favorite rug, warm and safe between the people he loves. The scent trail ends here. Home.',
+        actors: [actor('owners_emotions_sheet', 0, [2], 470, 596, 0.82, false, 2), actor('apollo_sheet', 4, [0, 1], 640, 598, 0.98, false, 2), actor('owners_emotions_sheet', 1, [2], 810, 596, 0.82, false, 2)],
+        hearts: true, fx2: [{ row: 2, col: 2, x: 810, y: 372, scale: 0.85 }] }
     ]
   }
 };
@@ -860,10 +861,11 @@ function showStoryPanel() {
 }
 function storyNext() {
   const st = S.story; if (!st || st.finishing) return;
+  if (typeof storyTyping !== 'undefined' && storyTyping) { finishStoryTyping(); return; }
   if (st.i < st.def.panels.length - 1) { st.i++; showStoryPanel(); }
   else storyFinish();
 }
-function storySkip() { const st = S.story; if (!st || st.finishing) return; storyFinish(); }
+function storySkip() { const st = S.story; if (!st || st.finishing) return; if (typeof storyTypeTimer !== 'undefined' && storyTypeTimer) { clearInterval(storyTypeTimer); storyTypeTimer = null; storyTyping = false; } storyFinish(); }
 function storyFinish() {
   const st = S.story; if (!st || st.finishing) return;
   st.finishing = true;
@@ -897,11 +899,12 @@ function drawStoryScene() {
     return;
   }
   drawImg(ctx, p.bg || 'home_interior', 0, 0, W, H);
+  if (p.night) { ctx.fillStyle = 'rgba(12,22,52,.48)'; ctx.fillRect(0, 0, W, H); }
   // mood wash behind actors for readability
   const vg = ctx.createLinearGradient(0, 0, 0, H);
-  vg.addColorStop(0, 'rgba(7,14,24,.28)'); vg.addColorStop(0.45, 'rgba(7,14,24,0)'); vg.addColorStop(1, 'rgba(7,14,24,.42)');
+  vg.addColorStop(0, 'rgba(7,14,24,.22)'); vg.addColorStop(0.45, 'rgba(7,14,24,0)'); vg.addColorStop(1, 'rgba(7,14,24,.36)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-  if (p.props) p.props.forEach(pr => drawProp(ctx, pr.img, pr.x, pr.y, pr.scale, { flip: pr.flip, alpha: pr.alpha }));
+  if (p.props) p.props.forEach(pr => drawProp(ctx, pr.img, pr.x, pr.y - 26, pr.scale, { flip: pr.flip, alpha: pr.alpha }));
   // flyer / crumple paper
   if (p.flyer) drawFlyer(ctx, p.flyer.x, p.flyer.y + Math.sin(t * 2) * 5, p.flyer.rot, 1);
   // actors
@@ -909,7 +912,8 @@ function drawStoryScene() {
     const m = ACTOR_META[a.sheet] || ACTOR_META.apollo_sheet;
     const cols = a.cols || [a.col || 0];
     const col = cols[Math.floor(t * a.fps + idx * 0.6) % cols.length];
-    drawSheet(ctx, a.sheet, m.fw, m.fh, a.row || 0, col, m.ax, m.ay, a.x, a.y, a.scale, a.flip, 1);
+    const hop = (p.leap && idx === 2) ? -Math.abs(Math.sin(t * 3.2)) * 46 : 0;
+    drawSheet(ctx, a.sheet, m.fw, m.fh, a.row || 0, col, m.ax, m.ay, a.x, a.y + hop, a.scale, a.flip, 1);
   });
   if (p.crumple) {
     ctx.save(); ctx.translate(p.crumple.x, p.crumple.y); ctx.rotate(0.3); ctx.fillStyle = '#f3ead8'; ctx.strokeStyle = '#22303c'; ctx.lineWidth = 3;
@@ -936,20 +940,15 @@ function drawStoryScene() {
   // hearts & confetti particles
   if (p.hearts) drawStoryHearts(ctx, t);
   if (p.confetti) drawStoryConfetti(ctx, t);
-  // portraits (expression busts) sit above the caption card
-  (p.portraits || []).forEach((pt, k) => {
-    const s = pt.size || 108, im = IMG[pt.key]; if (!im) return;
-    ctx.save();
-    const bob = Math.sin(t * 2 + k * 1.4) * 4;
-    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
-    ctx.drawImage(im, pt.x - s / 2, pt.y - s / 2 + bob, s, s);
-    ctx.restore();
-  });
+  // Expression busts are intentionally not drawn over the scenes: the actors
+  // already show each expression, so no sticker-like portraits float in mid-air.
   // top and bottom vignette
   const tv = ctx.createLinearGradient(0, 0, 0, 130); tv.addColorStop(0, 'rgba(6,12,20,.42)'); tv.addColorStop(1, 'rgba(6,12,20,0)'); ctx.fillStyle = tv; ctx.fillRect(0, 0, W, 130);
 }
 function drawSpeech(ctx, x, y, w, lines, tailX) {
   ctx.save();
+  if (tailX === undefined || tailX === null) tailX = x;
+  tailX = clamp(tailX, x - w / 2 + 22, x + w / 2 - 22);
   ctx.font = '700 21px "Trebuchet MS", Verdana, sans-serif';
   const lh = 27, h = lines.length * lh + 26;
   rr(ctx, x - w / 2, y - h / 2, w, h, 16); ctx.fillStyle = 'rgba(255,250,238,.96)'; ctx.fill(); ctx.strokeStyle = '#22303c'; ctx.lineWidth = 4; ctx.stroke();
@@ -975,28 +974,36 @@ function drawBurst(ctx, text, x, y, rot, size) {
   ctx.restore();
 }
 function drawFlyer(ctx, x, y, rot, scale) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(scale || 1, scale || 1);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale((scale || 1) * 0.82, (scale || 1) * 0.82);
   ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
-  rr(ctx, -92, -116, 184, 232, 6); ctx.fillStyle = '#fff8e7'; ctx.fill(); ctx.shadowColor = 'transparent';
+  rr(ctx, -100, -118, 200, 236, 8); ctx.fillStyle = '#fff8e7'; ctx.fill(); ctx.shadowColor = 'transparent';
   ctx.strokeStyle = '#22303c'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = '#c1121f'; ctx.textAlign = 'center'; ctx.font = '900 28px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('LOST DOG', 0, -78);
-  ctx.fillStyle = '#22303c'; ctx.font = '800 19px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('APOLLO', 0, 12);
-  ctx.font = '700 13px "Trebuchet MS", Verdana, sans-serif'; ctx.fillStyle = '#4b5b69'; ctx.fillText('black · tan · red collar', 0, 31);
-  const im = IMG.apollo_sheet; if (im) ctx.drawImage(im, 0, 0, 176, 144, -50, -66, 100, 82);
-  ctx.fillStyle = '#c1121f'; ctx.font = '800 15px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('PLEASE CALL MAYA & SAM', 0, 76);
-  ctx.fillStyle = '#22303c'; ctx.font = '900 17px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('REWARD', 0, 98);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#c1121f'; ctx.font = '900 25px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('LOST DOG', 0, -88);
+  ctx.fillStyle = '#22303c'; ctx.font = '900 18px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('APOLLO', 0, -64);
+  const im = IMG.apollo_sheet; if (im) {
+    ctx.save(); rr(ctx, -47, -56, 94, 78, 8); ctx.clip(); ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-47, -56, 94, 78);
+    ctx.drawImage(im, 0, 0, 176, 144, -40, -52, 86, 70); ctx.restore();
+    ctx.strokeStyle = '#22303c'; ctx.lineWidth = 2.5; rr(ctx, -47, -56, 94, 78, 8); ctx.stroke();
+  }
+  ctx.font = '700 12px "Trebuchet MS", Verdana, sans-serif'; ctx.fillStyle = '#4b5b69'; ctx.fillText('black · tan · red collar', 0, 40);
+  ctx.fillStyle = '#c1121f'; ctx.font = '800 12.5px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('PLEASE CALL MAYA & SAM', 0, 61);
+  ctx.fillStyle = '#22303c'; ctx.font = '900 17px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('REWARD', 0, 88);
+  ctx.fillStyle = '#4b5b69'; ctx.font = '700 11px "Trebuchet MS", Verdana, sans-serif'; ctx.fillText('555 · 0142', 0, 104);
   ctx.restore();
 }
 function drawStoryHearts(ctx, t) {
-  for (let i = 0; i < 5; i++) {
-    const x = 230 + i * 200 + Math.sin(t * 0.7 + i * 2) * 26, y = 190 + ((t * 28 + i * 60) % 140) - 40, a = 0.45 + 0.4 * Math.sin(t * 2 + i);
+  for (let i = 0; i < 7; i++) {
+    const x = 190 + i * 150 + Math.sin(t * 0.7 + i * 2) * 26, y = 190 + ((t * 28 + i * 60) % 180) - 50, a = 0.45 + 0.4 * Math.sin(t * 2 + i);
     if (a > 0.1) drawFx(ctx, 2, Math.min(2, Math.floor(t * 5 + i) % 3), x, y, 0.48 + 0.08 * (i % 2), false, a);
   }
 }
 function drawStoryConfetti(ctx, t) {
-  for (let i = 0; i < 9; i++) {
-    const x = 80 + i * 140 + Math.sin(t * 0.8 + i) * 22, y = 125 + (i % 3) * 135 + Math.sin(t * 1.3 + i * 2) * 22;
-    drawFx(ctx, 3, Math.floor(t * 8 + i * 1.37) % 4, x, y, 0.82 + 0.18 * Math.sin(t * 3 + i), false, 0.8);
+  for (let i = 0; i < 32; i++) {
+    const x = 35 + ((i * 211) % 1210) + Math.sin(t * 0.8 + i) * 24;
+    const y = 60 + ((i * 137 + Math.floor(t * 46)) % 500) + Math.sin(t * 1.3 + i * 2) * 16;
+    const a = 0.45 + 0.4 * Math.abs(Math.sin(t * 1.7 + i));
+    drawFx(ctx, 3, (Math.floor(t * 8 + i * 1.37) % 4), x, y, 0.55 + 0.24 * ((i % 5) / 4), false, a);
   }
 }
 
@@ -1015,8 +1022,8 @@ function healthTier(health, maxHealth) {
   else if (pct > 10) { tier = 3; portrait = 'apollo_damage_25'; spriteRow = 2; name = 'badly hurt'; }
   else if (pct > 0) { tier = 4; portrait = 'apollo_damage_critical'; spriteRow = 2; name = 'critical'; }
   else { tier = 5; portrait = 'apollo_damage_ko'; spriteRow = 2; name = 'ko'; }
-  const color = pct > 50 ? 'green' : (pct >= 25 ? 'yellow' : 'red');
-  return { pct, tier, portrait, spriteRow, name, color, seg: pct > 50 ? 'health_segment_green' : (pct >= 25 ? 'health_segment_yellow' : 'health_segment_red') };
+  const color = pct > 75 ? 'green' : (pct > 25 ? 'yellow' : 'red');
+  return { pct, tier, portrait, spriteRow, name, color, seg: pct > 75 ? 'health_segment_green' : (pct > 25 ? 'health_segment_yellow' : 'health_segment_red') };
 }
 function playerHeight(p) { return p.crouching ? PHYS.ch : PHYS.h; }
 function playerBox(p) { const h = playerHeight(p); return { x1: p.x - PHYS.hw, x2: p.x + PHYS.hw, y1: p.y - h, y2: p.y }; }
@@ -1025,14 +1032,14 @@ function boxesOverlap(a, b) { return a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 &
 /* ---------- game flow ---------- */
 function startLevel(index) {
   index = clamp(index | 0, 0, 4);
-  S.idx = index;
+  S.idx = index; S.resumeIdx = index;
   S.L = buildLevel(index);
   S.levelStats = { toys: 0, bones: 0, gold: 0, score: 0, time: 0, digs: 0, stuns: 0, checkpoints: 0 };
   S.p = {
     x: S.L.spawnX, y: S.L.spawnY, vx: 0, vy: 0, facing: 1, onGround: true, wasGround: true, crouching: false,
     health: 100, maxHealth: 100, boneCharge: 0, invuln: 0, hitFlash: 0, hurtAnim: 0, barkAnim: 0, barkCooldown: 0,
     coyoteTimer: 0, jumpBuffer: 0, actionLock: false, actionKind: null, actionTarget: null, digsDone: 0,
-    hasKey: false, animT: 0, dead: false, god: false, landDustT: 0, stepT: 0, lastVy: 0
+    hasKey: false, animT: 0, dead: false, god: false, landDustT: 0, stepT: 0, lastVy: 0, actionCancel: 0
   };
   S.effects = []; S.popups = []; S.waves = []; S.toasts = []; S.banners = [];
   S.cpIndex = -1; S.lastResult = null; S.dynBlockPrompt = null; S.bossHintAt = -99;
@@ -1041,7 +1048,6 @@ function startLevel(index) {
   AUDIO.setDuck(false); AUDIO.setTrack(S.L.music);
   S.state = 'playing';
   syncUI();
-  addToast(S.L.chapter + '  ·  ' + S.L.name, 2.2, '#ffe9b8');
 }
 function getObjective() {
   const L = S.L, p = S.p;
@@ -1054,7 +1060,7 @@ function getObjective() {
   }
   if (L.id === 5) {
     if (L.boss.defeated) return 'The gate is open — run home!';
-    if (L.boss.active) return 'Bark when the warden lowers his net!';
+    if (L.boss.active) return 'Dodge his swing — bark while his net is down!';
     return 'Almost home — follow the scent!';
   }
   return L.defaultObjective;
@@ -1099,16 +1105,29 @@ function completeLevel() {
   const L = S.L, p = S.p, st = S.levelStats;
   if (S.state !== 'playing') return;
   S.state = 'complete';
-  const stars = st.toys >= L.totals.toys ? 3 : (st.toys >= Math.ceil(L.totals.toys / 2) ? 2 : 1);
+  const totalCol = L.totals.toys + L.totals.bones + L.totals.gold;
+  const gotCol = st.toys + st.bones + st.gold;
+  const stars = gotCol >= totalCol ? 3 : (gotCol >= Math.ceil(totalCol / 2) ? 2 : 1);
   const timeBonus = Math.max(0, Math.round((150 - st.time) * 2));
   const healthBonus = Math.round(p.health / 100 * 300);
   const score = st.score + timeBonus + healthBonus;
   S.lastResult = { level: L.id, idx: S.idx, name: L.name, toys: st.toys, toysTotal: L.totals.toys, bones: st.bones, bonesTotal: L.totals.bones, gold: st.gold, goldTotal: L.totals.gold, time: st.time, baseScore: st.score, timeBonus, healthBonus, score, stars, health: p.health };
   const key = String(L.id), prev = S.save.best[key];
-  if (!prev || score > prev.score) {
-    S.save.best[key] = { score, time: st.time, toys: st.toys, bones: st.bones, gold: st.gold, stars: Math.max(stars, prev ? prev.stars || 0 : 0), toysTotal: L.totals.toys, bonesTotal: L.totals.bones, date: Date.now() };
-  } else if (prev) {
-    prev.stars = Math.max(prev.stars || 0, stars);
+  if (!prev) {
+    S.save.best[key] = { score, time: st.time, toys: st.toys, bones: st.bones, gold: st.gold, stars, toysTotal: L.totals.toys, bonesTotal: L.totals.bones, goldTotal: L.totals.gold, date: Date.now() };
+  } else {
+    // Keep the best result per category so a higher-score replay can never lower
+    // the ending totals for toys, bones, golden paws, stars or best time.
+    S.save.best[key] = {
+      score: Math.max(prev.score || 0, score),
+      time: Math.min(prev.time !== undefined ? prev.time : st.time, st.time),
+      toys: Math.max(prev.toys || 0, st.toys),
+      bones: Math.max(prev.bones || 0, st.bones),
+      gold: Math.max(prev.gold || 0, st.gold),
+      stars: Math.max(prev.stars || 0, stars),
+      toysTotal: L.totals.toys, bonesTotal: L.totals.bones, goldTotal: L.totals.gold,
+      date: Date.now()
+    };
   }
   S.save.completed[key] = true;
   S.save.unlocked = Math.max(S.save.unlocked || 1, Math.min(5, L.id + 1));
@@ -1146,7 +1165,7 @@ function gatherInput() {
 function activeRects(L) {
   const out = [];
   for (const r of L.platforms) if (r.type === 'solid') out.push(r);
-  for (const b of L.blocks) if (!b.opened) out.push(b);
+  for (const b of L.blocks) if (!b.opened && b.kind !== 'dig') out.push(b);
   return out;
 }
 function standingBlocked(p) {
@@ -1179,7 +1198,7 @@ function collideMove(p, dt, L, input) {
   let landedAt = Infinity, hitHead = false;
   if (p.vy >= 0) {
     const test = L.platforms.slice();
-    for (const b of L.blocks) if (!b.opened) test.push(b);
+    for (const b of L.blocks) if (!b.opened && b.kind !== 'dig') test.push(b);
     for (const r of test) {
       const overlapX = p.x + hw - 4 > r.x && p.x - hw + 4 < r.x + r.w;
       if (!overlapX) continue;
@@ -1225,8 +1244,8 @@ function updateActions(p, L, inp, dt) {
   // so holding E works anywhere "[E] Hold to dig/squeeze" is visible.
   const target = nearestBlock(p, L, ['dig', 'squeeze'], 135);
   p.actionTarget = target;
-  if (target && inp.action && !p.dead) {
-    if (!p.actionLock) { p.actionLock = true; p.actionTarget = target; p.vx = 0; }
+  if (target && inp.action && !p.dead && !p.actionCancel) {
+    if (!p.actionLock) { p.actionLock = true; p.actionTarget = target; p.vx = 0; p.actionStartDir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); }
     p.actionKind = target.kind;
     target.progress = clamp(target.progress + dt / (target.kind === 'dig' ? 0.92 : 0.68), 0, 1);
     if (target.kind === 'dig') {
@@ -1264,8 +1283,8 @@ function gainBone(source) {
   let healed = false;
   if (p.boneCharge >= 3) {
     p.boneCharge -= 3;
-    if (p.health < p.maxHealth) { p.health = Math.min(p.maxHealth, p.health + 25); healed = true; addPopup('3 bones → +1 heart!', p.x, p.y - 96, '#9df0c0', 24, 1.5); spawnFx(2, 2, p.x, p.y - 86, { dur: 0.8, scale: 0.7, vy: -30 }); AUDIO.sfx('heart'); }
-    else { st.score += 250; addPopup('Bones full: +250', p.x, p.y - 96, '#ffe9b8', 22, 1.4); }
+    if (p.health < p.maxHealth) { p.health = Math.min(p.maxHealth, p.health + 25); healed = true; addPopup('3 bones → +25 health!', p.x, p.y - 96, '#9df0c0', 24, 1.5); spawnFx(2, 2, p.x, p.y - 86, { dur: 0.8, scale: 0.7, vy: -30 }); AUDIO.sfx('heart'); }
+    else { st.score += 250; addPopup('Bones full: +250 score', p.x, p.y - 96, '#ffe9b8', 22, 1.4); }
   } else if (source !== 'dig') addPopup('+Bone', p.x, p.y - 82, '#fff3d0', 21, 0.9);
   return healed;
 }
@@ -1276,7 +1295,7 @@ function collectItem(it) {
   if (it.kind === 'bone') { AUDIO.sfx('bone'); gainBone('item'); }
   else if (it.kind === 'toy') { st.toys++; st.score += 150; addPopup('+150  Lost toy!', it.x, it.y - 20, '#ffe9b8', 22, 1.2); AUDIO.sfx('toy'); }
   else if (it.kind === 'gold') { st.gold++; st.score += 500; addPopup('+500  Golden paw!', it.x, it.y - 20, '#ffd166', 24, 1.4); AUDIO.sfx('gold'); spawnFx2(2, 3, it.x, it.y - 30, 0.75, 0.8); }
-  else if (it.kind === 'heart') { if (p.health < p.maxHealth) { p.health = Math.min(p.maxHealth, p.health + 30); addPopup('+Heart', it.x, it.y - 20, '#ff9db0', 22, 1.1); } else { st.score += 100; addPopup('+100', it.x, it.y - 20, '#ffe9b8', 22, 1.1); } AUDIO.sfx('heart'); spawnFx(2, 1, it.x, it.y - 20, { dur: 0.7, scale: 0.6, vy: -28 }); }
+  else if (it.kind === 'heart') { if (p.health < p.maxHealth) { p.health = Math.min(p.maxHealth, p.health + 30); addPopup('Heart! +30 health', it.x, it.y - 20, '#ff9db0', 22, 1.1); } else { st.score += 100; addPopup('+100', it.x, it.y - 20, '#ffe9b8', 22, 1.1); } AUDIO.sfx('heart'); spawnFx(2, 1, it.x, it.y - 20, { dur: 0.7, scale: 0.6, vy: -28 }); }
   else if (it.kind === 'sausage') { p.health = Math.min(p.maxHealth, p.health + 50); st.score += 250; addPopup('Sausage! +50 health', it.x, it.y - 24, '#ffd166', 23, 1.4); AUDIO.sfx('heal'); }
   else if (it.kind === 'fish') { p.health = Math.min(p.maxHealth, p.health + 15); st.score += 200; addPopup('Fish! +15 health', it.x, it.y - 24, '#9fdfff', 22, 1.3); AUDIO.sfx('heal'); }
   else if (it.kind === 'key') { p.hasKey = true; st.score += 150; addPopup('Kennel key! Now find the exit gate.', p.x, p.y - 96, '#ffd166', 24, 1.8); AUDIO.sfx('key'); spawnFx2(2, 3, p.x, p.y - 70, 0.9, 0.8); }
@@ -1295,7 +1314,7 @@ function hurtPlayer(amount, srcX, opts) {
   S.cam.shake = Math.max(S.cam.shake, 12);
   AUDIO.sfx('hurt');
   spawnFx2(0, 0, p.x, p.y - 40, 0.82, 0.32, false, 100);
-  addPopup('-' + amount, p.x, p.y - 88, '#ff8a8a', 26, 1.0);
+  addPopup('-' + amount, p.x, p.y - 132, '#ff8a8a', 26, 1.0);
   if (p.health <= 0) triggerGameOver();
 }
 function handleFall() {
@@ -1305,8 +1324,11 @@ function handleFall() {
   const wx = clamp(p.x, 0, L.width);
   if (L.theme === 'park' || L.theme === 'neighborhood') { spawnFx(1, 0, wx, Math.min(p.y, GY + 72), { dur: 0.6, scale: 0.9 }); AUDIO.sfx('splash'); }
   else { spawnFx(0, 0, wx, GY + 20, { dur: 0.5, scale: 0.8 }); AUDIO.sfx('hurt'); }
-  if (p.invuln <= 0) { p.health = Math.max(0, p.health - 15); p.hitFlash = 0.35; }
-  if (p.health <= 0) { triggerGameOver(); return; }
+  // Falling always costs 10 health, even after a recent hit. It never drops
+  // below 40, so repeated falls cannot trap a young player in a KO loop.
+  p.health = Math.max(0, p.health - 10);
+  if (p.health < 40) p.health = 40;
+  p.hitFlash = 0.35;
   respawnAtCheckpoint(1.6, true);
 }
 
@@ -1318,15 +1340,22 @@ function doBark(p, L, inp) {
   AUDIO.sfx('bark');
   spawnFx(4, 0, mx, my, { dur: 0.3, scale: 0.78, vx: p.facing * 250, flip: p.facing < 0 });
   S.waves.push({ x: mx, prevX: mx, y: my, dir: p.facing, age: 0, life: 0.56, speed: 520, hit: new Set() });
-  // a bark carries: nearby guards snap alert
-  for (const w of L.wardens) if (w.state === 'patrol' && w.stun <= 0 && Math.abs(w.x - p.x) < 350 && Math.abs(w.y - p.y) < 110) { w.state = 'chase'; w.loseTimer = 0; }
+  // A bark carries in front of Apollo: nearby wardens AND guard dogs snap alert.
+  for (const e of L.wardens.concat(L.guards)) {
+    if (e.state !== 'patrol' || e.stun > 0 || e.fled || e.defeated) continue;
+    const d = e.x - p.x;
+    if (d * p.facing > -12 && Math.abs(d) < 300 && Math.abs(e.y - p.y) < 110) { e.state = 'chase'; e.loseTimer = 0; }
+  }
 }
 function startleEnemy(e) {
   if (!e || e.stun > 0 || e.fled || e.defeated) return;
   e.stun = e.stunTotal = e.kind === 'guard' ? 2.1 : 2.5;
   e.state = 'stunned'; e.timer = 0; e.flash = 0.25; e.attackCd = 0.8;
-  S.levelStats.stuns++; S.levelStats.score += 25;
-  addPopup('STARTLED +25', e.x, e.y - 96, '#ffe9b8', 21, 1.0);
+  if (!e.rewarded) {
+    e.rewarded = true;
+    S.levelStats.stuns++; S.levelStats.score += 25;
+    addPopup('STARTLED +25', e.x, e.y - 96, '#ffe9b8', 21, 1.0);
+  }
   AUDIO.sfx('barkHit');
   spawnFx2(1, 3, e.x, e.y - 70, 0.65, 0.45);
 }
@@ -1352,19 +1381,33 @@ function updateWaves(dt) {
 }
 
 /* ---------- enemy AI ---------- */
+function hasLineOfSight(x1, y1, x2, y2) {
+  const L = S.L; if (!L) return true;
+  const lo = Math.min(x1, x2), hi = Math.max(x1, x2), top = Math.min(y1, y2), bot = Math.max(y1, y2);
+  for (const r of activeRects(L)) {
+    if (r.x + r.w <= lo || r.x >= hi) continue;
+    // A solid that reaches up into the sight line between the two bodies blocks it.
+    if (r.y < bot && r.y + r.h > top + 8) return false;
+  }
+  return true;
+}
 function wardenCanSee(w, p) {
   const dx = p.x - w.x, dy = (p.y - 28) - (w.y - 48);
   if (Math.abs(dy) > 122) return false;
-  if (Math.abs(dx) < 52) return true;
   const range = w.vision * (p.crouching ? 0.46 : 1);
-  return dx * w.dir > 0 && dx * w.dir <= range;
+  const inFront = dx * w.dir > 0 && dx * w.dir <= range;
+  const close = !p.crouching && Math.abs(dx) < 30;
+  if (!inFront && !close) return false;
+  return hasLineOfSight(w.x, w.y - 70, p.x, p.y - 30);
 }
 function guardCanSee(g, p) {
   const dx = p.x - g.x, dy = (p.y - 26) - (g.y - 34);
   if (Math.abs(dy) > 110) return false;
-  if (Math.abs(dx) < 74) return true;
   const range = p.crouching ? 82 : g.vision;
-  return dx * g.dir > 0 && dx * g.dir <= range;
+  const inFront = dx * g.dir > 0 && dx * g.dir <= range;
+  const close = !p.crouching && Math.abs(dx) < 32;
+  if (!inFront && !close) return false;
+  return hasLineOfSight(g.x, g.y - 54, p.x, p.y - 28);
 }
 function updateWardens(dt) {
   const L = S.L, p = S.p;
@@ -1425,21 +1468,36 @@ function alertSfx(x, y) {
 /* ---------- cars, traps ---------- */
 function updateCars(dt) {
   const L = S.L, p = S.p;
+  const spawnXFor = c => c.dir > 0 ? c.minX - 110 : c.maxX + 110;
+  const laneBlocked = (c, nx) => L.cars.some(o => o !== c && o.active && Math.abs(o.x - nx) < 270);
   for (const c of L.cars) {
     c.honkCd = Math.max(0, (c.honkCd || 0) - dt);
     if (c.wait > 0) {
       c.wait -= dt;
-      if (c.wait <= 0) { c.active = true; c.x = c.dir > 0 ? c.minX - 110 : c.maxX + 110; }
+      if (c.wait <= 0) {
+        const nx = spawnXFor(c);
+        if (laneBlocked(c, nx)) { c.wait = 0.4; }
+        else { c.active = true; c.x = nx; }
+      }
       continue;
     }
-    if (!c.active) { c.active = true; c.x = c.dir > 0 ? c.minX - 110 : c.maxX + 110; }
+    if (!c.active) {
+      const nx = spawnXFor(c);
+      if (laneBlocked(c, nx)) { c.wait = 0.4; continue; }
+      c.active = true; c.x = nx;
+    }
     c.x += c.dir * c.speed * dt;
     const ahead = (p.x - c.x) * c.dir;
     if (ahead > 40 && ahead < 430 && c.honkCd <= 0) {
       c.honkCd = 2.0; AUDIO.sfx('honk'); addPopup('HONK!', c.x + c.dir * 70, GY - 84, '#ffd166', 24, 0.9);
     }
-    const cb = { x1: c.x - c.w / 2, x2: c.x + c.w / 2, y1: c.y - c.h, y2: c.y - 6 };
-    if (boxesOverlap(playerBox(p), cb)) hurtPlayer(25, c.x, { kb: 470, vy: -360 });
+    const cb = { x1: c.x - c.w / 2, x2: c.x + c.w / 2, y1: c.y - c.h, y2: c.y - 4 };
+    if (boxesOverlap(playerBox(p), cb)) {
+      // Landing on the roof from above gives a safe bounce instead of damage.
+      if (p.vy > 0 && p.y <= c.y - c.h + 12) {
+        p.y = c.y - c.h; p.vy = -480; p.onGround = false; AUDIO.sfx('land'); spawnDust(p.x, p.y, 0.5);
+      } else hurtPlayer(25, c.x, { kb: 470, vy: -360 });
+    }
     if ((c.dir > 0 && c.x > c.maxX + 110) || (c.dir < 0 && c.x < c.minX - 110)) { c.active = false; c.wait = c.delay; }
   }
 }
@@ -1456,26 +1514,29 @@ function updateTraps() {
 function startBossIntro(b) {
   b.active = true; b.state = 'intro'; b.intro = 2.7; b.timer = 2.7; b.dir = -1; b.attackCd = 0.25;
   AUDIO.setTrack('boss'); AUDIO.sfx('alert'); S.cam.shake = 7;
-  addToast('WARDEN GRIMSBY  —  FINAL BOSS', 2.2, '#ffd166');
 }
 function hitBossBark(b) {
   const L = S.L, p = S.p;
   if (!b.active || b.defeated || b.state === 'intro' || b.state === 'waiting' || b.invuln > 0) return;
-  if (b.state === 'recover' || b.state === 'stunned') {
+  // Only a barking hit while his net is DOWN (recover) scores. Barking a stunned
+  // Grimsby does nothing: it cannot damage him or refresh the stun timer.
+  if (b.state === 'recover') {
     b.hp -= 1; b.invuln = 1.1; b.state = 'stunned'; b.timer = 2.05; b.vx = (p.x < b.x ? -1 : 1) * 160; b.flash = 0.25;
-    S.levelStats.score += 400; addPopup('HIT! +400', b.x, b.y - 132, '#ffd166', 30, 1.2);
+    S.levelStats.score += 400; addPopup('HIT! +400', b.x, b.y - 210, '#ffd166', 30, 1.2);
     AUDIO.sfx('bossHit'); S.cam.shake = 15;
     spawnFx2(0, 0, b.x, b.y - 70, 1.25, 0.45);
     b.phase = b.hp <= 1 ? 3 : (b.hp <= 3 ? 2 : 1);
     if (b.hp <= 0) { defeatBoss(b); return; }
     if (b.hp <= 3 && !b.summoned) {
       b.summoned = true;
-      addGuard(L, 5150, 5420, { start: 5370, dir: -1, chaseSpeed: 218, speed: 112, summoned: true });
-      addPopup('Backup at the gate!', 5360, GY - 110, '#ffd166', 23, 1.5);
-    } else if (b.hp <= 1) addPopup('One more, Apollo!', b.x, b.y - 166, '#ffd166', 25, 1.4);
+      addGuard(L, b.arenaMin + 30, b.arenaMax, { start: 5370, dir: -1, chaseSpeed: 232, speed: 118, summoned: true });
+      addToast('Backup at the gate!', 1.8, '#ffd166');
+    } else if (b.hp <= 1) addPopup('One more, Apollo!', b.x, b.y - 250, '#ffd166', 25, 1.4);
+  } else if (b.state === 'stunned') {
+    AUDIO.sfx('clang'); spawnFx2(0, 3, b.x + (p.x < b.x ? -30 : 30), b.y - 84, 0.45, 0.26);
   } else {
     AUDIO.sfx('clang'); spawnFx2(0, 3, b.x + (p.x < b.x ? -30 : 30), b.y - 84, 0.6, 0.35);
-    if (S.time - S.bossHintAt > 2.2) { S.bossHintAt = S.time; addPopup('Blocked! Bark when he lowers the net.', b.x, b.y - 150, '#ffe9b8', 24, 1.5); }
+    if (S.time - S.bossHintAt > 2.2) { S.bossHintAt = S.time; addPopup('Blocked! Bark while his net is down.', b.x, b.y - 250, '#ffe9b8', 24, 1.5); }
   }
 }
 function defeatBoss(b) {
@@ -1513,15 +1574,16 @@ function updateBoss(dt) {
   }
   if (b.state === 'stalk') {
     if (Math.abs(dx) > 10) b.dir = dx > 0 ? 1 : -1;
-    const sp = b.phase === 1 ? 98 : (b.phase === 2 ? 126 : 152);
-    if (dist > 94) b.x = clamp(b.x + b.dir * sp * dt, b.arenaMin, b.arenaMax);
+    const sp = b.phase === 1 ? 150 : (b.phase === 2 ? 185 : 220);
+    if (dist > 150) b.x = clamp(b.x + b.dir * sp * dt, b.arenaMin, b.arenaMax);
     else if (b.attackCd <= 0) { b.state = 'windup'; b.timer = b.phase === 3 ? 0.44 : 0.56; b.hitDone = false; b.attackCd = 1.95; }
+    else if (dist > 96) b.x = clamp(b.x + b.dir * sp * 0.5 * dt, b.arenaMin, b.arenaMax);
   } else if (b.state === 'windup') {
     b.timer -= dt; if (Math.abs(dx) > 10) b.dir = dx > 0 ? 1 : -1;
     if (b.timer <= 0) { b.state = 'swing'; b.timer = 0.26; b.hitDone = false; }
   } else if (b.state === 'swing') {
     b.timer -= dt;
-    b.x = clamp(b.x + b.dir * (b.phase === 3 ? 170 : 120) * dt, b.arenaMin, b.arenaMax);
+    b.x = clamp(b.x + b.dir * (b.phase === 3 ? 180 : 135) * dt, b.arenaMin, b.arenaMax);
     if (!b.hitDone) {
       const hb = b.dir > 0 ? { x1: b.x - 10, x2: b.x + 154, y1: b.y - 94, y2: b.y - 2 } : { x1: b.x - 154, x2: b.x + 10, y1: b.y - 94, y2: b.y - 2 };
       if (boxesOverlap(playerBox(p), hb)) { b.hitDone = true; hurtPlayer(25, b.x, { kb: 470, vy: -370 }); }
@@ -1539,6 +1601,7 @@ function updatePlayer(dt, inp) {
   p.animT += dt;
   p.invuln = Math.max(0, p.invuln - dt); p.hitFlash = Math.max(0, p.hitFlash - dt); p.hurtAnim = Math.max(0, p.hurtAnim - dt);
   p.barkAnim = Math.max(0, p.barkAnim - dt); p.barkCooldown = Math.max(0, p.barkCooldown - dt);
+  p.actionCancel = Math.max(0, (p.actionCancel || 0) - dt);
   S.dynBlockPrompt = null;
   if (locked) {
     p.vx = p.hurtAnim > 0.2 ? p.vx * 0.9 : 0;
@@ -1551,8 +1614,9 @@ function updatePlayer(dt, inp) {
   const wantCrouch = inp.down && p.onGround && p.hurtAnim <= 0.2;
   if (wantCrouch) p.crouching = true;
   else if (p.crouching) { if (!standingBlocked(p)) p.crouching = false; }
-  // jump buffering + coyote time
+  // jump buffering + coyote time. Holding jump also queues the next hop on landing.
   if (inp.jumpPressed) p.jumpBuffer = PHYS.buffer;
+  if (inp.jump && p.onGround) p.jumpBuffer = Math.max(p.jumpBuffer, 0.05);
   if (p.jumpBuffer > 0) p.jumpBuffer -= dt;
   if (p.coyoteTimer > 0 && p.onGround) p.coyoteTimer = PHYS.coyote; // topped up after collisions too
   if (p.jumpBuffer > 0 && p.coyoteTimer > 0 && !p.actionLock && p.hurtAnim <= 0.22) {
@@ -1562,9 +1626,16 @@ function updatePlayer(dt, inp) {
       AUDIO.sfx('jump'); spawnDust(p.x, p.y + 2, 0.5);
     }
   }
-  // horizontal movement
+  // horizontal movement. Moving cancels a dig/squeeze hold instead of locking Apollo.
   let dir = 0;
-  if (p.hurtAnim <= 0.22 && !p.actionLock) dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+  if (p.hurtAnim <= 0.22) dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+  // Walking with E into range (dir === actionStartDir) keeps the hold going; a
+  // new direction during the hold cancels it so the player is never locked.
+  if (p.actionLock && dir !== 0 && dir !== (p.actionStartDir || 0)) {
+    p.actionLock = false; p.actionKind = null; p.actionCancel = 0.28;
+    if (p.actionTarget) p.actionTarget.progress = 0;
+    p.actionTarget = null;
+  }
   if (dir !== 0 && !p.actionLock) p.facing = dir;
   const maxSp = p.crouching ? PHYS.crouch : PHYS.run;
   let targetVx = dir * maxSp;
@@ -1581,6 +1652,12 @@ function updatePlayer(dt, inp) {
   const res = collideMove(p, dt, L, inp);
   if (res.landedAt < Infinity && res.landedAt === p.y) {
     if (p.lastVy > 430) { spawnDust(p.x, p.y, p.lastVy > 760 ? 0.82 : 0.55); AUDIO.sfx('land'); }
+  }
+  // The boss arena is closed on the left while Grimsby is active, so stepping
+  // back cannot drop Apollo into the pit or reset the fight.
+  if (L.boss && L.boss.active && !L.boss.defeated) {
+    const lim = L.boss.arenaMin + 32;
+    if (p.x < lim) { p.x = lim; if (p.vx < 0) p.vx = 0; }
   }
   // running dust puffs
   p.landDustT -= dt;
@@ -1599,12 +1676,12 @@ function updatePlayer(dt, inp) {
       S.cpIndex = i; S.levelStats.checkpoints++;
       p.health = p.maxHealth; S.levelStats.score += 100;
       AUDIO.sfx('checkpoint'); spawnFx(2, 2, p.x, p.y - 80, { dur: 0.95, scale: 0.72, vy: -34 }); spawnFx2(1, 3, p.x, p.y - 66, 0.85, 0.6);
-      addPopup('Checkpoint! Health restored. +100', p.x, p.y - 104, '#ffe9b8', 24, 1.6);
+      addPopup('Checkpoint! Health full. +100', p.x, p.y - 104, '#ffe9b8', 24, 1.6);
       break;
     }
   }
-  // goal
-  if (p.x >= L.goalX) {
+  // goal: complete at the glowing portal itself (40px past the goal marker)
+  if (p.x >= L.goalX + 40) {
     if (L.boss && !L.boss.defeated) { /* the gate and the warden still stand in the way */ }
     else completeLevel();
   }
@@ -1614,11 +1691,17 @@ function updatePlayer(dt, inp) {
 function updatePlaying(dt) {
   const L = S.L, p = S.p; if (!L || !p) return;
   S.levelStats.time += dt;
-  S.introTimer = Math.max(0, S.introTimer - dt);
   const raw = gatherInput();
   const jumpPressed = raw.jump && !S.prev.jump, barkPressed = raw.bark && !S.prev.bark;
   S.prev.jump = raw.jump; S.prev.bark = raw.bark;
-  const inp = { left: raw.left, right: raw.right, down: raw.down, jump: raw.jump, jumpPressed, bark: barkPressed, action: raw.action };
+  // The chapter banner is a real movement lock (like the boss VS card); the
+  // level clock and pickups wait until it clears.
+  if (S.introTimer > 0) {
+    S.introTimer = Math.max(0, S.introTimer - dt);
+    S.prevAction = raw.action; updateEffects(dt); return;
+  }
+  // Holding F / J keeps barking (doBark enforces the 0.44s cooldown).
+  const inp = { left: raw.left, right: raw.right, down: raw.down, jump: raw.jump, jumpPressed, bark: raw.bark, action: raw.action };
   S.inp = inp;
   S.prevAction = raw.action;
   updatePlayer(dt, inp);
@@ -1651,10 +1734,18 @@ function spawnDust(x, y, scale, dur) {
   spawnFx(0, 0, x, y, { dur: dur || 0.38, scale: scale || 0.55, vx: rnd(-18, 18), vy: -10 });
 }
 function addPopup(text, x, y, color, size, dur) {
-  S.popups.push({ text, x, y, color: color || '#fff8ec', size: size || 22, t: 0, dur: dur || 1.1 });
+  // Stack new popups above any nearby text so rewards never print on top of each other.
+  let yy = y;
+  for (let n = 0; n < 8; n++) {
+    const clash = S.popups.some(q => q.t < q.dur && Math.abs(q.x - x) < 160 && Math.abs(q.y - yy) < 30);
+    if (!clash) break;
+    yy -= 32;
+  }
+  S.popups.push({ text, x, y: yy, color: color || '#fff8ec', size: size || 22, t: 0, dur: dur || 1.1 });
   if (S.popups.length > 24) S.popups.shift();
 }
 function addToast(text, dur, color) {
+  if (S.toasts.some(t => t.text === text)) return;
   S.toasts.push({ text, t: 0, dur: dur || 2, color: color || '#ffe9b8' });
   if (S.toasts.length > 3) S.toasts.shift();
 }
@@ -1677,12 +1768,12 @@ const FONT = '"Trebuchet MS", Verdana, sans-serif';
 function drawBackground(L) {
   const ctx = $('game').getContext('2d'), cx = S.cam.x;
   if (L.bgComposite) {
-    drawTiled(ctx, L.bgComposite, -cx * 0.3, 0, 1);
+    drawBackdropTiled(ctx, L.bgComposite, -cx * 0.3, 1);
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,14,24,.34)'); g.addColorStop(0.35, 'rgba(8,14,24,.05)'); g.addColorStop(1, 'rgba(8,14,24,.2)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   } else {
-    if (L.bgFar) drawTiled(ctx, L.bgFar, -cx * 0.22, 0, 1);
-    if (L.bgMid) drawTiled(ctx, L.bgMid, -cx * 0.55, 0, 1);
+    if (L.bgFar) drawBackdropTiled(ctx, L.bgFar, -cx * 0.22, 1);
+    if (L.bgMid) drawBackdropTiled(ctx, L.bgMid, -cx * 0.55, 1);
   }
 }
 function drawWeather(L, front) {
@@ -1705,9 +1796,9 @@ function drawPits(L) {
     const x = pit.x1, w = pit.x2 - pit.x1;
     ctx.save();
     if (pit.type === 'water') {
-      const g = ctx.createLinearGradient(0, GY, 0, H); g.addColorStop(0, '#58c9e6'); g.addColorStop(0.35, '#2796c4'); g.addColorStop(1, '#0d4a73');
+      const g = ctx.createLinearGradient(0, GY, 0, H); g.addColorStop(0, '#7cc4e8'); g.addColorStop(0.3, '#4aa8d8'); g.addColorStop(1, '#1b6a9a');
       ctx.fillStyle = g; ctx.fillRect(x, GY, w, H - GY);
-      ctx.fillStyle = 'rgba(10,50,80,.55)'; ctx.fillRect(x, GY, w, 8);
+      ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(x, GY, w, 5);
       for (let k = 0; k < 3; k++) {
         const yy = GY + 34 + k * 22, off = Math.sin(S.time * 2.2 + k + x * 0.02) * 10;
         ctx.strokeStyle = `rgba(202,240,248,${0.5 - k * 0.12})`; ctx.lineWidth = 4; ctx.beginPath();
@@ -1718,16 +1809,20 @@ function drawPits(L) {
       // splash warning wave at edges
       for (const ex of [x + 6, x + w - 6]) { ctx.beginPath(); ctx.ellipse(ex, GY + 6 + Math.sin(S.time * 5 + ex) * 2, 18, 6, 0, 0, TAU); ctx.fillStyle = 'rgba(202,240,248,.55)'; ctx.fill(); }
     } else {
+      // Soft broken-earth pits: warm soil colours and a rounded lip instead of a harsh black box.
       const g = ctx.createLinearGradient(0, GY, 0, H);
-      if (pit.type === 'ditch') { g.addColorStop(0, '#34443b'); g.addColorStop(0.4, '#1c2b28'); g.addColorStop(1, '#0a1214'); }
-      else { g.addColorStop(0, '#263440'); g.addColorStop(0.3, '#111a23'); g.addColorStop(1, '#05090d'); }
-      ctx.fillStyle = g; ctx.fillRect(x, GY, w, H - GY);
-      ctx.fillStyle = pit.type === 'ditch' ? 'rgba(120,170,150,.25)' : 'rgba(255,209,102,.22)';
-      for (let k = 0; k < 2; k++) ctx.fillRect(x + 5, GY + 26 + k * 22 + Math.sin(S.time * 2 + k) * 3, w - 10, 3);
-      // warning chevrons on the lips
-      ctx.fillStyle = '#ffd166';
-      for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x + 2 + k * 11, GY + 10); ctx.lineTo(x + 8 + k * 11, GY + 17); ctx.lineTo(x + 2 + k * 11, GY + 24); ctx.lineTo(x + 2 + k * 11 + 4, GY + 24); ctx.lineTo(x + 8 + k * 11 + 4, GY + 17); ctx.lineTo(x + 2 + k * 11 + 4, GY + 10); ctx.closePath(); ctx.fill(); }
-      ctx.fillRect(x, GY, w, 4);
+      if (pit.type === 'ditch') { g.addColorStop(0, '#5b4a3a'); g.addColorStop(0.4, '#3a2d24'); g.addColorStop(1, '#1c1410'); }
+      else if (L.theme === 'city') { g.addColorStop(0, '#3a4a5c'); g.addColorStop(0.35, '#223044'); g.addColorStop(1, '#121b28'); }
+      else { g.addColorStop(0, '#6b4d37'); g.addColorStop(0.35, '#463223'); g.addColorStop(1, '#211712'); }
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x, GY); ctx.lineTo(x + w, GY);
+      ctx.lineTo(x + w - 6, H); ctx.lineTo(x + 6, H); ctx.closePath(); ctx.fill();
+      // soil bands and small stones on the pit walls
+      ctx.fillStyle = 'rgba(255,225,180,.16)';
+      for (let k = 0; k < 3; k++) ctx.fillRect(x + 12, GY + 26 + k * 26 + Math.sin(S.time * 2 + k) * 2, Math.max(8, w - 24 - k * 8), 4);
+      ctx.fillStyle = 'rgba(20,14,10,.35)';
+      for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(x + 18 + ((k * 37 + 13) % Math.max(24, w - 36)), GY + 24 + (k % 3) * 30, 7 + (k % 2) * 3, 4, 0.2, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,240,210,.55)'; ctx.fillRect(x, GY, w, 4);
     }
     ctx.restore();
   }
@@ -1767,6 +1862,16 @@ function drawPlatforms(L) {
   for (const r of L.platforms) {
     if (r.x + r.w < S.cam.x - 80 || r.x > S.cam.x + W + 80) continue;
     if (r.kind === 'lowgate') continue;
+    if (r.kind === 'platform') {
+      // Visible supports so raised platforms do not float in mid-air.
+      const wood = L.theme === 'yard' || L.theme === 'park' || L.theme === 'neighborhood';
+      const postCol = wood ? '#6f4e33' : '#3d4b59', edgeCol = wood ? '#3a281b' : '#1d2732';
+      for (const px of [r.x + 16, r.x + r.w - 16]) {
+        ctx.fillStyle = edgeCol; ctx.fillRect(px - 6, r.y + r.h - 4, 12, GY + 26 - (r.y + r.h));
+        ctx.fillStyle = postCol; ctx.fillRect(px - 4, r.y + r.h - 4, 8, GY + 26 - (r.y + r.h));
+      }
+      ctx.fillStyle = edgeCol; ctx.fillRect(r.x + 10, r.y + r.h - 6, r.w - 20, 7);
+    }
     drawTileRect(ctx, r, r.style || L.tile);
   }
   for (const r of L.platforms) {
@@ -1901,17 +2006,26 @@ function fitText(ctx, text, maxW, startSize, weight) {
   while (size > 11) { ctx.font = `${weight || 800} ${size}px ${FONT}`; if (ctx.measureText(text).width <= maxW) break; size -= 0.7; }
   return size;
 }
+function localizeSign(text) {
+  if (!S.touchMode) return text;
+  return text
+    .replace('Move: A / D or ← / →', 'Use ◀ ▶ to move').replace('Jump: SPACE', 'JUMP to leap')
+    .replace('Crouch: S or ↓', 'Hold SNEAK to crouch').replace('Bark: F', 'Tap BARK')
+    .replace('Hold E', 'Hold DIG / SQUEEZE').replace('F: bark', 'BARK: stun')
+    .replace('Hold Jump', 'Hold JUMP');
+}
 function drawSigns(L) {
   const ctx = $('game').getContext('2d');
   for (const sg of L.signs) {
     if (sg.x < S.cam.x - 300 || sg.x > S.cam.x + W + 300) continue;
     ctx.save(); ctx.font = `800 16px ${FONT}`;
-    const size = fitText(ctx, sg.text, 400, 16.5, 800);
+    const txt = localizeSign(sg.text);
+    const size = fitText(ctx, txt, 360, 16, 800);
     ctx.font = `800 ${size}px ${FONT}`;
-    const tw = ctx.measureText(sg.text).width + 30, bx = sg.x - tw / 2, by = sg.y, bh = 38;
+    const tw = ctx.measureText(txt).width + 30, bx = sg.x - tw / 2, by = sg.y, bh = 38;
     ctx.fillStyle = '#5a3f2a'; ctx.strokeStyle = '#22303c'; ctx.lineWidth = 4; ctx.fillRect(sg.x - 5, by + bh - 2, 10, GY - by - bh + 2); ctx.strokeRect(sg.x - 5, by + bh - 2, 10, GY - by - bh + 2);
     rr(ctx, bx, by, tw, bh, 9); ctx.fillStyle = 'rgba(18,32,46,.93)'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#fff3d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sg.text, sg.x, by + bh / 2 + 1);
+    ctx.fillStyle = '#fff3d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, sg.x, by + bh / 2 + 1);
     ctx.restore();
   }
 }
@@ -1923,8 +2037,6 @@ function drawScent(L) {
     ctx.save(); ctx.globalAlpha = pulse; ctx.translate(m.x, m.y - 20 + Math.sin(S.time * 2.2 - i * 0.5) * 3); ctx.rotate((i % 2 ? 1 : -1) * 0.18);
     ctx.drawImage(IMG.paw_print, -15, -15, 30, 30); ctx.restore();
   });
-  // gold paws at active checkpoints
-  L.checkpoints.forEach(cp => { if (cp.active) { const x = cp.x, y = cp.y - 190 + Math.sin(S.time * 3) * 5; drawFx2(ctx, 2, 3, x, y, 0.52, false, 0.85); } });
 }
 function drawCheckpoints(L) {
   const ctx = $('game').getContext('2d');
@@ -1934,7 +2046,17 @@ function drawCheckpoints(L) {
       const g = ctx.createRadialGradient(cp.x, cp.y - 80, 10, cp.x, cp.y - 80, 115); g.addColorStop(0, 'rgba(255,209,102,.28)'); g.addColorStop(1, 'rgba(255,209,102,0)');
       ctx.fillStyle = g; ctx.fillRect(cp.x - 120, cp.y - 200, 240, 220);
     }
-    drawProp(ctx, 'checkpoint_sign', cp.x, cp.y, 0.72, { alpha: cp.active ? 1 : 0.88 });
+    // Custom checkpoint flag with a paw print (no stray HOME sign text in every world).
+    const wave = Math.sin(S.time * 3 + cp.x * 0.01) * 4;
+    ctx.save(); ctx.translate(cp.x, cp.y);
+    ctx.strokeStyle = '#1f1a16'; ctx.lineWidth = 4; ctx.fillStyle = '#6b4e36';
+    rr(ctx, -5, -136, 10, 136, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4a3626'; ctx.beginPath(); ctx.ellipse(0, 0, 20, 5, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(5, -130); ctx.quadraticCurveTo(40, -132 + wave, 76 + wave, -112); ctx.quadraticCurveTo(40, -100 - wave, 5, -88); ctx.closePath();
+    ctx.fillStyle = cp.active ? '#ffd166' : '#a9b8c6'; ctx.fill(); ctx.strokeStyle = '#22303c'; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(IMG.paw_print, 24, -122 + wave * 0.4, 26, 26); ctx.restore();
+    if (cp.active) { ctx.fillStyle = '#fff3d0'; for (let k = 0; k < 3; k++) { const a = S.time * 2 + k * 2.1; ctx.beginPath(); ctx.arc(62 + Math.cos(a) * 9, -138 + Math.sin(a) * 7, 2.6, 0, TAU); ctx.fill(); } }
+    ctx.restore();
   });
 }
 function drawItems(L) {
@@ -1989,35 +2111,37 @@ function drawCars(L) {
     ctx.save(); ctx.translate(c.x, c.y);
     if (c.dir < 0) ctx.scale(-1, 1);
     const col = colors[idx % colors.length];
-    // ground shadow
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, -5, 88, 10, 0, 0, TAU); ctx.fill();
+    // Geometry is only 54px tall so the drawing matches the car hitbox.
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, -3, 88, 8, 0, 0, TAU); ctx.fill();
     // headlight beam
-    const g = ctx.createLinearGradient(84, -30, 210, -24); g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(82, -38); ctx.lineTo(225, -56); ctx.lineTo(225, 0); ctx.lineTo(82, -20); ctx.closePath(); ctx.fill();
-    // body
-    ctx.fillStyle = col; ctx.strokeStyle = '#1a2530'; ctx.lineWidth = 4;
-    rr(ctx, -84, -52, 168, 38, 12); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-48, -50); ctx.quadraticCurveTo(-34, -82, 4, -82); ctx.quadraticCurveTo(38, -82, 54, -50); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#bfe3f2'; ctx.beginPath(); ctx.moveTo(-34, -52); ctx.quadraticCurveTo(-24, -74, 2, -75); ctx.quadraticCurveTo(24, -75, 38, -52); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#22303c'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(2, -75); ctx.lineTo(2, -52); ctx.stroke();
-    // wheels
-    for (const wx of [-52, 50]) { ctx.fillStyle = '#1b232c'; ctx.beginPath(); ctx.arc(wx, -12, 16, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0c1218'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#aeb8c6'; ctx.beginPath(); ctx.arc(wx, -12, 7, 0, TAU); ctx.fill(); }
+    const g = ctx.createLinearGradient(84, -26, 210, -16); g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(82, -30); ctx.lineTo(225, -44); ctx.lineTo(225, 0); ctx.lineTo(82, -10); ctx.closePath(); ctx.fill();
+    // wheels sit under the low body
+    for (const wx of [-52, 50]) { ctx.fillStyle = '#1b232c'; ctx.beginPath(); ctx.arc(wx, -13, 14, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0c1218'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#aeb8c6'; ctx.beginPath(); ctx.arc(wx, -13, 6, 0, TAU); ctx.fill(); }
+    // body + cabin (roof top is exactly 54px above the road)
+    ctx.fillStyle = col; ctx.strokeStyle = '#1a2530'; ctx.lineWidth = 3.5;
+    rr(ctx, -84, -32, 168, 26, 10); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-46, -30); ctx.quadraticCurveTo(-32, -52, 4, -52); ctx.quadraticCurveTo(36, -52, 52, -30); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#bfe3f2'; ctx.beginPath(); ctx.moveTo(-34, -31); ctx.quadraticCurveTo(-24, -48, 2, -48); ctx.quadraticCurveTo(24, -48, 38, -31); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#22303c'; ctx.lineWidth = 2.5; ctx.stroke();
+    // driver silhouette
+    ctx.fillStyle = '#2b3a48'; ctx.beginPath(); ctx.arc(4, -39, 5.5, 0, TAU); ctx.fill(); rr(ctx, -5, -34, 20, 7, 3); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2, -48); ctx.lineTo(2, -31); ctx.stroke();
     // lights
-    ctx.fillStyle = '#fff3b0'; rr(ctx, 74, -42, 12, 12, 4); ctx.fill(); ctx.strokeStyle = '#22303c'; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = '#ff6b6b'; rr(ctx, -86, -42, 8, 12, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff3b0'; rr(ctx, 72, -27, 11, 9, 3); ctx.fill(); ctx.strokeStyle = '#22303c'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#ff6b6b'; rr(ctx, -85, -27, 8, 9, 3); ctx.fill(); ctx.stroke();
     ctx.restore();
     // honk mark above car when player is near
     const ahead = (S.p.x - c.x) * c.dir;
-    if (ahead > -40 && ahead < 450) drawFx2(ctx, 1, 0, c.x + c.dir * 30, c.y - 116 + Math.sin(S.time * 12) * 2, 0.5, false, 0.85);
+    if (ahead > -40 && ahead < 450) drawFx2(ctx, 1, 0, c.x + c.dir * 30, c.y - 82 + Math.sin(S.time * 12) * 2, 0.42, false, 0.85);
   });
 }
 
 /* ---------- player sprite with damage tiers ---------- */
 function pickApolloFrame(p) {
-  const crouch = p.crouching || p.actionLock;
   let row = 0, col = 0, base = true, sheet = 'apollo_sheet';
   if (p.hurtAnim > 0 || p.dead) { row = 5; col = (p.hurtAnim > 0.26 ? 0 : 1); }
-  else if (crouch) { row = 4; col = Math.abs(p.vx) > 20 ? (Math.floor(p.animT * 9) % 2) : 0; }
+  else if (p.actionLock) { row = 4; col = Math.floor(p.animT * (p.actionKind === 'dig' ? 17 : 13)) % 2; }
+  else if (p.crouching) { row = 4; col = Math.abs(p.vx) > 20 ? (Math.floor(p.animT * 9) % 2) : 0; }
   else if (p.barkAnim > 0) { row = 3; col = clamp(Math.floor((0.36 - p.barkAnim) / 0.36 * 3), 0, 2); }
   else if (!p.onGround) { row = 2; col = p.vy < -210 ? 1 : (p.vy < 130 ? 2 : 3); }
   else if (Math.abs(p.vx) > 30) { row = 1; col = Math.floor(p.animT * 12) % 6; }
@@ -2031,25 +2155,36 @@ function drawPlayer(ctx) {
   let alpha = 1;
   if (p.invuln > 0.05 && S.state === 'playing' && p.hitFlash <= 0) alpha = (Math.floor(S.time * 24) % 2 === 0) ? 0.55 : 1;
   if (p.dead) alpha = 0.45;
+  // Shadow stays on the ground / platform under Apollo and shrinks with height.
+  let shadowY = p.y, best = Infinity;
+  for (const r of L.platforms) {
+    if (p.x < r.x - 8 || p.x > r.x + r.w + 8) continue;
+    if (r.y >= p.y - 2 && r.y < best) { best = r.y; shadowY = r.y; }
+  }
+  const air = clamp((shadowY - p.y) / 230, 0, 1);
   ctx.save();
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,.24)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, 34, 8, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = `rgba(0,0,0,${0.26 - air * 0.14})`;
+  ctx.beginPath(); ctx.ellipse(p.x, shadowY + 2, 30 - air * 10, 7 - air * 2.2, 0, 0, TAU); ctx.fill();
   // critical sweat drop icon
-  if (tier.tier === 4 && !p.dead) drawFx2(ctx, 0, 1, p.x + 26, p.y - 92 + Math.sin(S.time * 5) * 3, 0.42, false, 0.9);
+  if (tier.tier === 4 && !p.dead) drawFx2(ctx, 0, 1, p.x + 26, p.y - 88 + Math.sin(S.time * 5) * 3, 0.42, false, 0.9);
+  // action bob makes digging / squeezing read as an animation, not a static pose
+  const bob = p.actionLock ? Math.sin(p.animT * (p.actionKind === 'dig' ? 26 : 19)) * 2.2 : 0;
+  const SC = 0.68, ay = p.y + bob;
   // choose world sheet: clean or damage row for idle/run; overlay for all other poses
   if (fr.sheet === 'apollo_sheet' && (fr.row === 0 || fr.row === 1) && tier.spriteRow >= 0 && !p.dead) {
     const drow = tier.spriteRow;
     const dcol = fr.row === 0 ? (fr.col % 4) : (4 + (fr.col % 6));
-    drawSheet(ctx, 'apollo_damage_sheet', 176, 144, drow, dcol, 80, 130, p.x, p.y, 0.76, p.facing < 0, alpha);
+    drawSheet(ctx, 'apollo_damage_sheet', 176, 144, drow, dcol, 80, 130, p.x, ay, SC, p.facing < 0, alpha);
   } else {
-    drawSheet(ctx, 'apollo_sheet', 176, 144, fr.row, fr.col, 80, 130, p.x, p.y, 0.76, p.facing < 0, alpha);
+    drawSheet(ctx, 'apollo_sheet', 176, 144, fr.row, fr.col, 80, 130, p.x, ay, SC, p.facing < 0, alpha);
     if (tier.spriteRow >= 0 && fr.row !== 5) {
       const ocol = (fr.row === 1 ? 4 + (fr.col % 6) : (fr.col % 10));
       ctx.save(); ctx.globalAlpha = alpha;
-      drawSheet(ctx, 'apollo_damage_overlay_sheet', 176, 144, tier.spriteRow, ocol, 80, 130, p.x, p.y, 0.76, p.facing < 0, 1);
+      drawSheet(ctx, 'apollo_damage_overlay_sheet', 176, 144, tier.spriteRow, ocol, 80, 130, p.x, ay, SC, p.facing < 0, 1);
       ctx.restore();
     }
   }
+  if (p.actionLock) drawFx2(ctx, p.actionKind === 'dig' ? 0 : 1, p.actionKind === 'dig' ? 1 : 3, p.x + p.facing * 24, p.y - 16 + Math.sin(p.animT * 22) * 3, 0.36, false, 0.78);
   ctx.restore();
 }
 
@@ -2083,10 +2218,9 @@ function drawEnemies(L) {
       drawSheet(ctx, 'guard_hurt_sheet', 192, 140, 0, 1, 84, 124, g.x, g.y, 0.92, flip, 1);
       drawFx2(ctx, 1, 1, g.x + 18, g.y - 84 + Math.sin(t * 4) * 3, 0.46, false, 0.95);
     } else {
-      let col = 0;
-      if (g.state === 'chase') col = 1 + (Math.floor(t * 11) % 2);
-      if (g.state === 'chase') drawFx2(ctx, 1, 0, g.x, g.y - 94 + Math.sin(t * 10) * 3, 0.48, false, 1);
-      drawSheet(ctx, 'pound_dogs_sheet', 192, 140, 3, col, 84, 124, g.x, g.y, 0.92, flip, 1);
+      let col = Math.floor(t * 8 + g.x * 0.01) % 2, row = 3;
+      if (g.state === 'chase') { row = 1; col = Math.floor(t * 11) % 2; drawFx2(ctx, 1, 0, g.x, g.y - 94 + Math.sin(t * 10) * 3, 0.48, false, 1); }
+      drawSheet(ctx, 'pound_dogs_sheet', 192, 140, row, col, 84, 124, g.x, g.y, 0.92, flip, 1);
     }
   }
 }
@@ -2110,9 +2244,8 @@ function drawBoss(ctx) {
     if (b.speech > 0) {
       const fade = clamp(b.speech / 0.6, 0, 1);
       ctx.save(); ctx.globalAlpha = fade;
-      ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
-      ctx.drawImage(IMG.warden_defeated, b.x - 180, b.y - 248, 76, 76); ctx.restore();
-      drawSpeech(ctx, b.x - 10, b.y - 196 + Math.sin(t * 2) * 2, 236, ['Well... go home, Apollo.'], b.x + 6);
+      drawSpeech(ctx, b.x - 10, b.y - 310 + Math.sin(t * 2) * 2, 236, ['Well... go home, Apollo.'], b.x + 6);
+      ctx.restore();
     }
     return;
   }
@@ -2121,19 +2254,19 @@ function drawBoss(ctx) {
   } else if (b.state === 'stunned') {
     const col = Math.floor(t * 6) % 2;
     drawSheet(ctx, 'warden_hurt_sheet', 248, 260, 0, col, 50, 238, b.x, b.y, sc, flip, 1);
-    drawFx2(ctx, 1, 1, b.x - 24, b.y - 124 + Math.sin(t * 4) * 4, 0.55, false, 0.95);
+    drawFx2(ctx, 1, 1, b.x + (flip ? 24 : -24), b.y - 124 + Math.sin(t * 4) * 4, 0.55, false, 0.95);
   } else if (b.state === 'windup') {
     drawSheet(ctx, 'warden_sheet', 248, 260, 3, 0, 50, 238, b.x, b.y, sc, flip, 1);
     drawFx2(ctx, 1, 0, b.x, b.y - 134 + Math.sin(t * 11) * 3, 0.64, false, 1);
   } else if (b.state === 'swing') {
     drawSheet(ctx, 'warden_sheet', 248, 260, 3, 1, 50, 238, b.x, b.y, sc, flip, 1);
-    drawFx2(ctx, 2, 0, b.x - 70, b.y - 88, 0.65, false, 0.85);
+    drawFx2(ctx, 2, 0, b.x + b.dir * 70, b.y - 88, 0.65, b.dir < 0, 0.85);
   } else if (b.state === 'recover') {
     drawSheet(ctx, 'warden_sheet', 248, 260, 3, 2, 50, 238, b.x, b.y, sc, flip, 1);
     // clear BARK! window
     ctx.save(); ctx.globalAlpha = 0.72 + 0.28 * Math.sin(t * 14);
     drawFx2(ctx, 1, 0, b.x + 4, b.y - 136, 0.62, false, 1); ctx.restore();
-    textOutlined(ctx, 'BARK NOW!', b.x, b.y - 168, 22, '#ffd166', '#1a2530', 'center', 900, 5);
+    textOutlined(ctx, 'BARK NOW!', b.x, b.y - 246, 22, '#ffd166', '#1a2530', 'center', 900, 5);
   } else {
     drawSheet(ctx, 'warden_sheet', 248, 260, 1, Math.floor(t * (b.phase === 3 ? 11 : 8)) % 4, 50, 238, b.x, b.y, sc, flip, 1);
   }
@@ -2178,10 +2311,10 @@ function drawPrompts(L) {
     if (Math.abs(p.x - cxb) > 135) continue;
     const y = b.y - 34;
     if (b.kind === 'dig') {
-      drawPromptBubble(ctx, p.actionLock ? 'Digging...' : '[E] Hold to dig', cxb, y, '#ffd166');
+      drawPromptBubble(ctx, p.actionLock ? 'Digging...' : (S.touchMode ? 'Hold DIG / SQUEEZE' : '[E] Hold to dig'), cxb, y, '#ffd166');
       if (b.progress > 0) drawProgressBar(ctx, cxb, b.y - 20, b.progress, 110);
     } else if (b.kind === 'squeeze') {
-      drawPromptBubble(ctx, p.actionLock ? 'Squeezing...' : '[E] Hold to squeeze', cxb, y, '#ffd166');
+      drawPromptBubble(ctx, p.actionLock ? 'Squeezing...' : (S.touchMode ? 'Hold DIG / SQUEEZE' : '[E] Hold to squeeze'), cxb, y, '#ffd166');
     } else if (b.kind === 'gate_key') {
       if (S.dynBlockPrompt) drawPromptBubble(ctx, S.dynBlockPrompt, cxb, Math.min(y, GY - 250), '#ffd166');
     } else if (b.kind === 'gate_boss' && L.boss && L.boss.active && !L.boss.defeated) {
@@ -2198,15 +2331,20 @@ function drawForeground(L) {
   if (theme === 'park' || theme === 'neighborhood' || theme === 'yard') {
     const col = theme === 'park' ? '#1f513d' : (theme === 'neighborhood' ? '#385a36' : '#4e5b3b');
     ctx.fillStyle = col; ctx.globalAlpha = 0.8;
-    const start = Math.floor((cx * 1.12) / 150) * 150;
-    for (let i = -1; i < 11; i++) {
-      const wx = start + i * 150 + ((i * 53) % 40), sx = wx - cx * 1.12;
-      const h = 18 + ((i * 37) % 15);
+    // World-indexed tufts: each tuft keeps its own shape and position as the
+    // camera scrolls, and tufts are skipped over pits / water.
+    const cell = 150, par = 1.12;
+    const first = Math.floor((cx * par - 80) / cell);
+    for (let n = first; n < first + 12; n++) {
+      const frac = ((n * 53) % 40 + 40) % 40, wx = n * cell + frac, sx = wx - cx * par;
+      const h = 18 + (((n * 37) % 15) + 15) % 15;
+      const approxWorldX = sx + cx * 1.0;
+      if (L.pits.some(p => approxWorldX > p.x1 - 12 && approxWorldX < p.x2 + 42)) continue;
       ctx.beginPath(); ctx.moveTo(sx - 12, H); ctx.quadraticCurveTo(sx - 18, H - h, sx - 24, H - h - 8); ctx.quadraticCurveTo(sx - 8, H - h + 4, sx - 4, H); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(sx, H); ctx.quadraticCurveTo(sx + 4, H - h - 4, sx + 12, H - h - 14); ctx.quadraticCurveTo(sx + 14, H - h, sx + 10, H); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(sx + 6, H); ctx.quadraticCurveTo(sx + 20, H - h, sx + 30, H - h - 4); ctx.quadraticCurveTo(sx + 24, H - 4, sx + 18, H); ctx.closePath(); ctx.fill();
-      if (theme === 'park' && i % 3 === 0) { ctx.fillStyle = i % 2 ? '#ffd166' : '#ef476f'; ctx.beginPath(); ctx.arc(sx + 12, H - h - 12, 4, 0, TAU); ctx.fill(); ctx.fillStyle = col; }
-      if (theme === 'neighborhood' && i % 2 === 0) { ctx.fillStyle = '#ffe9b8'; ctx.beginPath(); ctx.arc(sx - 22, H - h - 6, 3.5, 0, TAU); ctx.fill(); ctx.fillStyle = col; }
+      if (theme === 'park' && n % 3 === 0) { ctx.fillStyle = n % 2 ? '#ffd166' : '#ef476f'; ctx.beginPath(); ctx.arc(sx + 12, H - h - 12, 4, 0, TAU); ctx.fill(); ctx.fillStyle = col; }
+      if (theme === 'neighborhood' && n % 2 === 0) { ctx.fillStyle = '#ffe9b8'; ctx.beginPath(); ctx.arc(sx - 22, H - h - 6, 3.5, 0, TAU); ctx.fill(); ctx.fillStyle = col; }
     }
   } else if (theme === 'city') {
     ctx.globalAlpha = 0.7;
@@ -2235,6 +2373,17 @@ function drawForeground(L) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
 }
+function drawToyIcon(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x + s / 2, y + s / 2);
+  const r = s / 2;
+  ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#22303c'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, r - 1.5, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#fff8ec'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(-r * 0.75, 0, r * 0.95, -0.75, 0.75); ctx.stroke();
+  ctx.beginPath(); ctx.arc(r * 0.75, 0, r * 0.95, Math.PI - 0.75, Math.PI + 0.75); ctx.stroke();
+  ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill();
+  ctx.restore();
+}
 function drawHud(ctx) {
   const L = S.L, p = S.p; if (!L || !p) return;
   const tier = healthTier(p.health, p.maxHealth), st = S.levelStats;
@@ -2260,33 +2409,34 @@ function drawHud(ctx) {
   ctx.font = `800 12px ${FONT}`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   ctx.fillStyle = '#ffe9b8'; ctx.fillText('APOLLO', 122, 16);
   ctx.fillStyle = '#9fdacf'; ctx.fillText('HP ' + Math.round(tier.pct) + '%', 190, 16);
-  // SF-style health bar frame + recolored segment overlays
+  // Health bar: the frame art has green segments baked in, so every slot is
+  // cleared to a dark empty cell first and only earned segments are drawn on top.
   const hx = 118, hy = 19, hs = 0.72;
   const frame = IMG.health_bar_frame; if (frame) ctx.drawImage(frame, hx, hy, 520 * hs, 84 * hs);
+  // Clear the whole inner strip (removes every pixel of baked green + green rims).
+  ctx.save(); rr(ctx, hx + 17 * hs, hy + 18 * hs, 489 * hs, 48 * hs, 4); ctx.fillStyle = '#111d29'; ctx.fill(); ctx.restore();
   const segCount = p.health > 0 ? Math.max(1, Math.ceil(tier.pct / 10 - 0.0001)) : 0;
   const seg = IMG[tier.seg];
   for (let i = 0; i < 10; i++) {
     const sx = hx + (29 + 46 * i) * hs, sy = hy + 28 * hs, sw = 36 * hs, sh = 27 * hs;
-    if (i < segCount) {
-      if (seg) { ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip(); ctx.drawImage(seg, 6, 6, 40, 40, sx, sy, sw, sh); ctx.restore(); }
-      else { ctx.fillStyle = '#35d6a4'; ctx.fillRect(sx, sy, sw, sh); }
-    } else {
-      // cover baked green segments with a dark empty slot
-      ctx.save(); rr(ctx, sx - 0.5, sy - 0.5, sw + 1, sh + 1, 2); ctx.fillStyle = '#1c2a36'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    ctx.save(); rr(ctx, sx - 1, sy - 1, sw + 2, sh + 2, 2); ctx.fillStyle = '#111d29'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    if (i < segCount && seg) {
+      ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
+      ctx.drawImage(seg, 6, 6, 40, 40, sx, sy, sw, sh); ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(sx + 2, sy + 2, sw - 4, 2.5);
     }
   }
-  // frame redrawn subtly on top edge for crispness
-  if (frame) { ctx.save(); ctx.globalAlpha = 0.35; ctx.drawImage(frame, hx, hy, 520 * hs, 84 * hs); ctx.restore(); }
-  // bones + pouch pips
-  drawImg(ctx, 'hud_bone', 494, 18, 42, 42);
-  ctx.font = `900 21px ${FONT}`; ctx.fillStyle = '#fff3d0'; ctx.textAlign = 'left'; ctx.fillText('x' + String(st.bones).padStart(2, '0'), 538, 46);
-  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(542 + i * 13, 60, 4, 0, TAU); ctx.fillStyle = i < p.boneCharge ? '#ffd166' : 'rgba(255,255,255,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(15,24,34,.8)'; ctx.lineWidth = 1.5; ctx.stroke(); }
-  // toys
-  drawImg(ctx, 'lost_toy_ball', 592, 22, 36, 36);
-  ctx.font = `900 19px ${FONT}`; ctx.fillStyle = '#fff3d0'; ctx.fillText(st.toys + '/' + L.totals.toys, 630, 46);
+  // bones / toys / golden paws counters
+  drawImg(ctx, 'bone', 486, 23, 32, 32);
+  ctx.font = `900 16px ${FONT}`; ctx.fillStyle = '#fff3d0'; ctx.textAlign = 'left'; ctx.fillText('x' + st.bones + '/' + L.totals.bones, 520, 45);
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(524 + i * 12, 60, 3.6, 0, TAU); ctx.fillStyle = i < p.boneCharge ? '#ffd166' : 'rgba(255,255,255,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(15,24,34,.8)'; ctx.lineWidth = 1.4; ctx.stroke(); }
+  drawToyIcon(ctx, 579, 29, 28);
+  ctx.font = `900 16px ${FONT}`; ctx.fillStyle = '#fff3d0'; ctx.fillText(st.toys + '/' + L.totals.toys, 611, 45);
+  drawImg(ctx, 'paw_print_gold', 646, 26, 29, 29);
+  ctx.fillText(st.gold + '/' + L.totals.gold, 678, 45);
   // level + objective
   const obj = getObjective();
-  ctx.font = `800 16px ${FONT}`; ctx.fillStyle = '#ffd166'; ctx.fillText(L.name, 120, 97);
+  ctx.font = `800 15px ${FONT}`; ctx.fillStyle = '#ffd166'; ctx.fillText(L.name, 120, 97);
   const nw = ctx.measureText(L.name).width;
   ctx.fillStyle = '#ffe9b8'; ctx.fillText('  ·  ' + obj, 120 + nw, 97);
   ctx.restore();
@@ -2340,7 +2490,7 @@ function drawVignettes(ctx) {
   const tier = healthTier(p.health, p.maxHealth);
   const flash = clamp(p.hitFlash / 0.45, 0, 1);
   if (tier.tier === 4 && !p.dead) drawImg(ctx, 'damage_vignette', 0, 0, W, H, 0.34 + 0.22 * Math.sin(S.time * 6.5));
-  if (flash > 0) { drawImg(ctx, 'damage_vignette', 0, 0, W, H, 0.75 * flash); drawImg(ctx, 'damage_flash', 0, 0, W, H, 0.85 * flash); }
+  if (flash > 0) { drawImg(ctx, 'damage_vignette', 0, 0, W, H, 0.34 * flash); drawImg(ctx, 'damage_flash', 0, 0, W, H, 0.26 * flash); }
 }
 function drawVSIntro(b) {
   const ctx = $('game').getContext('2d'), t = S.time, rem = b.intro;
@@ -2362,7 +2512,23 @@ function drawVSIntro(b) {
   ctx.strokeText('APOLLO', fx + 190, fy + fh + 44); ctx.fillStyle = '#ffd166'; ctx.fillText('APOLLO', fx + 190, fy + fh + 44);
   ctx.strokeText('WARDEN GRIMSBY', fx + 688, fy + fh + 44); ctx.fillStyle = '#ff9b9b'; ctx.fillText('WARDEN GRIMSBY', fx + 688, fy + fh + 44);
   ctx.restore();
-  textOutlined(ctx, 'FINAL SHOWDOWN', W / 2, 84, 22, '#fff3d0', '#16222e', 'center', 800, 6);
+  // Title sits above the VS frame, with the HUD hidden during the intro.
+  rr(ctx, W / 2 - 150, 24, 300, 40, 14); ctx.fillStyle = 'rgba(12,22,34,.92)'; ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.5; ctx.stroke();
+  textOutlined(ctx, 'FINAL SHOWDOWN', W / 2, 52, 23, '#ffd166', '#16222e', 'center', 900, 5);
+}
+function drawBarkWaves(ctx) {
+  for (const w of S.waves) {
+    const k = clamp(w.age / w.life, 0, 1), a = (1 - k) * 0.85;
+    ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 5;
+    const base = w.dir > 0 ? 0 : Math.PI, spread = 0.85;
+    for (let ring = 0; ring < 2; ring++) {
+      const r = 42 - ring * 16;
+      ctx.beginPath(); ctx.arc(w.x - w.dir * ring * 14, w.y, r, base - spread, base + spread); ctx.stroke();
+    }
+    ctx.globalAlpha = a * 0.25; ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.moveTo(w.x - w.dir * 60, w.y); ctx.arc(w.x - w.dir * 60, w.y, 80, base - 0.55, base + 0.55); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
 }
 function drawBannerKO(ban) {
   const ctx = $('game').getContext('2d');
@@ -2385,16 +2551,17 @@ function drawGame() {
   drawProps(L);
   drawPlatforms(L);
   drawBlocks(L);
-  drawSigns(L);
   drawScent(L);
   drawCheckpoints(L);
   drawItems(L);
+  drawSigns(L);
   drawTraps(L);
   drawCars(L);
   drawEnemies(L);
   drawBoss(ctx);
-  drawPlayer(ctx);
+  drawBarkWaves(ctx);
   drawEffects(ctx);
+  drawPlayer(ctx);
   drawPrompts(L);
   drawPopups(ctx);
   ctx.restore();
@@ -2402,10 +2569,11 @@ function drawGame() {
   drawBossDefeatFlash(ctx, L);
   drawVignettes(ctx);
   ctx.restore();
-  // screen-space UI/banners
-  drawHud(ctx);
-  drawIntroTitle(L);
-  if (L.boss && L.boss.state === 'intro') drawVSIntro(L.boss);
+  // screen-space UI/banners. HUD is hidden under the VS card, complete and KO panels.
+  const inBossIntro = !!(L.boss && L.boss.state === 'intro');
+  if ((S.state === 'playing' || S.state === 'paused') && !inBossIntro) drawHud(ctx);
+  if (!inBossIntro) drawIntroTitle(L);
+  if (inBossIntro) drawVSIntro(L.boss);
   if (S.cam.shake > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.25, S.cam.shake / 50); ctx.fillStyle = '#ff6b6b'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   for (const ban of S.banners) if (ban.type === 'ko') drawBannerKO(ban);
   if (S.state === 'complete' || S.state === 'paused' || S.state === 'gameover') {
@@ -2448,13 +2616,17 @@ function drawEndingScene() {
   const ctx = $('game').getContext('2d'), t = S.time;
   ctx.clearRect(0, 0, W, H);
   drawImg(ctx, 'neighborhood_golden', 0, 0, W, H);
-  drawProp(ctx, 'house_home', 960, 640, 0.95);
+  ctx.fillStyle = 'rgba(255,214,140,.10)'; ctx.fillRect(0, 0, W, H);
   const bob = Math.sin(t * 2.2) * 2;
   drawSheet(ctx, 'owners_sheet', 150, 216, 1, [0, 1][Math.floor(t * 3) % 2], 70, 202, 470, 644 + bob, 0.9, false, 1);
   drawSheet(ctx, 'apollo_sheet', 176, 144, 6, Math.floor(t * 8) % 4, 80, 130, 640, 644, 1.08, false, 1);
   drawSheet(ctx, 'owners_sheet', 150, 216, 3, [0, 1][Math.floor(t * 3) % 2], 70, 202, 815, 644 - bob, 0.9, false, 1);
   drawStoryHearts(ctx, t);
-  for (let i = 0; i < 9; i++) { const x = 90 + i * 140 + Math.sin(t * 0.8 + i) * 20, y = 110 + (i % 3) * 150 + Math.sin(t * 1.4 + i * 2) * 18; drawFx(ctx, 3, Math.floor(t * 8 + i * 1.37) % 4, x, y, 1.0, false, 0.85); }
+  for (let i = 0; i < 34; i++) {
+    const x = 30 + ((i * 211) % 1220) + Math.sin(t * 0.8 + i) * 24;
+    const y = 40 + ((i * 149 + Math.floor(t * 48)) % 560) + Math.sin(t * 1.4 + i * 2) * 14;
+    drawFx(ctx, 3, Math.floor(t * 8 + i * 1.37) % 4, x, y, 0.55 + 0.4 * ((i % 5) / 4), false, 0.55 + 0.3 * Math.abs(Math.sin(t * 1.6 + i)));
+  }
   drawFx2(ctx, 2, 2, 640 + Math.sin(t * 1.5) * 30, 350 + Math.sin(t * 2) * 10, 0.9, false, 0.9);
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,15,24,.15)'); g.addColorStop(1, 'rgba(8,15,24,.3)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
@@ -2474,7 +2646,7 @@ function fmtTime(sec) {
 }
 function starImgs(n, cls) {
   let h = '';
-  for (let i = 0; i < 3; i++) h += `<img src="${i < n ? A.star_full : A.star_empty}" class="${cls || ''}" alt="${i < n ? 'star earned' : 'star empty'}">`;
+  for (let i = 0; i < 3; i++) h += `<img src="${i < n ? A.star_full : A.star_empty}" class="${(cls || '') + (i < n ? '' : ' star-empty')}" alt="${i < n ? 'star earned' : 'star empty'}">`;
   return h;
 }
 function medalFor(stars) { return stars >= 3 ? 'medal_gold' : (stars === 2 ? 'medal_silver' : 'medal_bronze'); }
@@ -2484,11 +2656,18 @@ function syncUI() {
   const map = { title: 'screenTitle', howto: 'screenHow', credits: 'screenCredits', levels: 'screenLevels', paused: 'screenPause', complete: 'screenComplete', gameover: 'screenGameOver', ending: 'screenEnding' };
   const active = map[S.state] || null;
   document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === active));
-  $('storyUI').classList.toggle('active', S.state === 'story');
-  $('hudButtons').classList.toggle('active', S.state === 'playing');
+  const inStory = S.state === 'story';
+  $('storyUI').classList.toggle('active', inStory);
+  $('storyUI').classList.toggle('paused', inStory && !!(S.story && S.story.paused));
+  $('hudButtons').classList.toggle('active', S.state === 'playing' || inStory);
   $('touchControls').classList.toggle('active', S.touchMode && S.state === 'playing');
   document.body.classList.toggle('is-playing', S.state === 'playing');
   document.body.classList.toggle('is-touch', S.touchMode);
+  const playBtn = $('btnPlay');
+  if (playBtn) {
+    const allDone = [1, 2, 3, 4, 5].every(i => S.save && S.save.completed[String(i)]);
+    playBtn.textContent = allDone ? 'PLAY AGAIN' : 'PLAY';
+  }
 }
 function syncSoundUI() {
   const muted = !!S.save.settings.muted, icon = muted ? A.hud_sound_off : A.hud_sound_on;
@@ -2498,10 +2677,13 @@ function syncSoundUI() {
   document.querySelectorAll('.vol-sfx').forEach(el => { if (document.activeElement !== el) el.value = S.save.settings.sfx; });
 }
 function toggleMuted() {
-  S.save.settings.muted = !S.save.settings.muted;
+  const wasMuted = !!S.save.settings.muted;
+  // Play the click BEFORE muting so the button press is audible both ways.
+  AUDIO.unlock(); if (!wasMuted) AUDIO.sfx('click');
+  S.save.settings.muted = !wasMuted;
   AUDIO.setVolumes(S.save.settings.music, S.save.settings.sfx, S.save.settings.muted);
-  if (!S.save.settings.muted) AUDIO.unlock();
-  writeSave(); syncSoundUI(); AUDIO.sfx('click');
+  if (!S.save.settings.muted) { AUDIO.sfx('click'); AUDIO.unlock(); }
+  writeSave(); syncSoundUI();
 }
 function onVolumeInput(e) {
   const el = e.target; if (!el.classList) return;
@@ -2526,6 +2708,13 @@ function playFromTitle(fresh) {
   if (fresh) { startStory('opening', () => startLevel(0)); return; }
   let next = -1;
   for (let i = 0; i < 5; i++) if (!S.save.completed[String(i + 1)]) { next = i; break; }
+  // All five chapters done: PLAY is labelled PLAY AGAIN and restarts the story.
+  if (next === -1) { startStory('opening', () => startLevel(0)); return; }
+  // Quitting to title mid-chapter and pressing PLAY continues that same chapter
+  // instead of replaying the opening story (when it is the current chapter).
+  if (S.resumeIdx !== null && S.resumeIdx !== undefined && S.resumeIdx >= next && S.resumeIdx < S.save.unlocked) {
+    startLevel(S.resumeIdx); return;
+  }
   if (next <= 0) startStory('opening', () => startLevel(0));
   else startStory('beat' + next, () => startLevel(next));
 }
@@ -2540,12 +2729,22 @@ function openHow() { S.state = 'howto'; syncUI(); }
 function openCredits() { S.state = 'credits'; syncUI(); }
 function backToTitle() { AUDIO.sfx('click'); goTitle(); }
 function pauseGame() {
+  if (S.state === 'story') { toggleStoryPause(true); return; }
   if (S.state !== 'playing') return;
   S.state = 'paused'; AUDIO.setDuck(true); AUDIO.sfx('click'); clearTouchState(); syncSoundUI(); syncUI();
+}
+function toggleStoryPause(force) {
+  if (!S.story) return;
+  const want = force === undefined ? !S.story.paused : !!force;
+  if (want === !!S.story.paused) return;
+  S.story.paused = want;
+  AUDIO.setDuck(want); S.keys.clear(); clearTouchState(); syncSoundUI(); syncUI();
 }
 function resumeGame() {
   if (S.state !== 'paused') return;
   S.state = 'playing'; AUDIO.setDuck(false); S.keys.clear(); clearTouchState(); S.qaInput = {}; S.prev.jump = false; S.prev.bark = false;
+  // Drop any leftover velocity so Apollo does not slide on resume.
+  if (S.p) { S.p.vx = 0; S.p.jumpBuffer = 0; }
   AUDIO.sfx('click'); syncUI();
 }
 function restartLevel() {
@@ -2559,7 +2758,7 @@ function nextAfterComplete() {
   else startStory('beat' + (i + 1), () => startLevel(i + 1));
 }
 function showEnding() {
-  S.state = 'ending'; S.L = null; S.story = null;
+  S.state = 'ending'; S.L = null; S.story = null; S.resumeIdx = null;
   AUDIO.setDuck(false); AUDIO.setTrack('title');
   fillEndingUI(); syncUI();
 }
@@ -2576,12 +2775,12 @@ function fillLevelGrid() {
     const locked = i + 1 > S.save.unlocked;
     const best = S.save.best[String(i + 1)];
     const stars = best ? best.stars : 0;
-    const bestTxt = best ? `Best ${best.score} · ${fmtTime(best.time)}<br>Toys ${best.toys}/${best.toysTotal || 8} · Bones ${best.bones}` : 'Not finished yet';
+    const bestTxt = best ? `Best ${best.score} · ${fmtTime(best.time)}<br>Toys ${best.toys}/${best.toysTotal || 8} · Bones ${best.bones}/${best.bonesTotal || 6}<br>Golden paws ${best.gold || 0}/${best.goldTotal || 2}` : 'Not finished yet';
     return `<button class="levelCard ${locked ? 'locked' : ''}" data-level="${i}" ${locked ? 'disabled' : ''} aria-label="${m.chapter}: ${m.name}${locked ? ' (locked)' : ''}">
       <span class="num">CHAPTER ${i + 1}</span>
-      <h4>${m.name}</h4>
-      <div class="stars">${[0, 1, 2].map(k => `<img src="${k < stars ? A.star_full : A.star_empty}" alt="">`).join('')}</div>
-      <div class="desc">${m.desc}</div>
+      <h4>${locked ? '???' : m.name}</h4>
+      <div class="stars">${[0, 1, 2].map(k => `<img src="${k < stars ? A.star_full : A.star_empty}" class="${k < stars ? '' : 'star-empty'}" alt="">`).join('')}</div>
+      <div class="desc">${locked ? 'Finish the previous chapter to unlock this chapter.' : m.desc}</div>
       <div class="best">${locked ? 'Finish the previous chapter to unlock.' : bestTxt}</div>
       <div class="go">${locked ? 'LOCKED' : (best ? 'REPLAY' : 'PLAY')}</div>
     </button>`;
@@ -2607,7 +2806,10 @@ function fillGameOverUI() {
   $('koBanner').src = A.ko_banner; $('koPortrait').src = A.apollo_damage_ko;
   const lines = ['But a good dog never gives up. Try again from the last checkpoint.', 'The porch light is still on. Shake off the dust and try again.', 'Every hero takes a tumble. Home is still waiting — get back up.'];
   $('gameoverLine').textContent = lines[Math.floor(S.time) % lines.length];
-  const cpName = S.cpIndex >= 0 ? ('Checkpoint ' + (S.cpIndex + 1) + ' of ' + L.checkpoints.length) : 'Start of level';
+  const atStart = S.cpIndex < 0;
+  if (atStart) $('gameoverLine').textContent = 'Every hero takes a tumble. Shake it off and try again from the start of the chapter.';
+  const retryBtn = $('btnRetry'); if (retryBtn) retryBtn.textContent = atStart ? 'RETRY FROM START' : 'RETRY CHECKPOINT';
+  const cpName = !atStart ? ('Checkpoint ' + (S.cpIndex + 1) + ' of ' + L.checkpoints.length) : 'Start of level';
   $('gameoverStats').innerHTML = `
     <div class="stat"><span class="k">Chapter</span><span class="v">${L.name}</span></div>
     <div class="stat"><span class="k">Retry from</span><span class="v">${cpName}</span></div>
@@ -2658,18 +2860,24 @@ function handleAction(act, el) {
     case 'story-skip': storySkip(); break;
   }
 }
-let storyTypeTimer = null;
+let storyTypeTimer = null, storyTyping = false;
+function finishStoryTyping() {
+  if (storyTypeTimer) { clearInterval(storyTypeTimer); storyTypeTimer = null; }
+  const p = S.story && S.story.def.panels[S.story.i];
+  if (p) $('storyText').textContent = p.text || '';
+  storyTyping = false;
+}
 function showStoryPanelTyped() {
-  // showStoryPanel is defined in 30_story.js; typing is a light enhancement that never blocks input.
+  // Typing is a light enhancement. NEXT / tap completes the line first, then advances.
   if (storyTypeTimer) { clearInterval(storyTypeTimer); storyTypeTimer = null; }
   const p = S.story && S.story.def.panels[S.story.i]; if (!p) return;
   const el = $('storyText'), full = p.text || ''; let n = 0;
-  el.textContent = '';
+  el.textContent = ''; storyTyping = true;
   storyTypeTimer = setInterval(() => {
     n += 3;
-    if (!S.story || S.story.def.panels[S.story.i] !== p) { clearInterval(storyTypeTimer); storyTypeTimer = null; return; }
+    if (!S.story || S.story.def.panels[S.story.i] !== p) { clearInterval(storyTypeTimer); storyTypeTimer = null; storyTyping = false; return; }
     el.textContent = full.slice(0, n);
-    if (n >= full.length) { clearInterval(storyTypeTimer); storyTypeTimer = null; }
+    if (n >= full.length) { clearInterval(storyTypeTimer); storyTypeTimer = null; storyTyping = false; }
   }, 22);
 }
 
@@ -2679,7 +2887,8 @@ function showStoryPanelTyped() {
 function resizeStage() {
   const st = $('stage'); if (!st) return;
   const vw = window.innerWidth, vh = window.innerHeight;
-  const w = Math.max(320, Math.min(vw, vh * 16 / 9));
+  // Fit any viewport, including narrow phones (no 320px minimum that clips the stage).
+  const w = Math.max(1, Math.min(vw, vh * 16 / 9));
   const h = w * 9 / 16;
   st.style.width = w + 'px'; st.style.height = h + 'px';
   st.style.fontSize = (w / 80) + 'px';
@@ -2705,7 +2914,7 @@ function frame(now) {
     const h = scaled / sub;
     for (let i = 0; i < sub && S.state === 'playing'; i++) updatePlaying(h);
   } else if (S.state === 'story' && S.story) {
-    S.story.t += dt; updateEffects(dt);
+    if (!S.story.paused) { S.story.t += dt; updateEffects(dt); }
   } else {
     updateEffects(dt);
   }
@@ -2726,16 +2935,19 @@ function onKeyDown(e) {
     return;
   }
   AUDIO.unlock();
+  if (code === 'KeyM') { toggleMuted(); return; }
   if (S.state === 'story') {
+    if (code === 'KeyP') { e.preventDefault(); toggleStoryPause(); return; }
     if (code === 'Space' || code === 'Enter') { if (tag === 'BUTTON') return; e.preventDefault(); storyNext(); }
-    else if (code === 'Escape') { e.preventDefault(); storySkip(); }
+    else if (code === 'Escape') { e.preventDefault(); if (S.story && S.story.paused) toggleStoryPause(false); else storySkip(); }
     return;
   }
-  if (code === 'KeyM') { toggleMuted(); return; }
   if (code === 'Escape' || code === 'KeyP') {
     if (S.state === 'playing') { e.preventDefault(); pauseGame(); }
     else if (S.state === 'paused') { e.preventDefault(); resumeGame(); }
     else if (S.state === 'howto' || S.state === 'credits' || S.state === 'levels') { e.preventDefault(); goTitle(); }
+    else if (S.state === 'complete' || S.state === 'gameover' || S.state === 'ending') { e.preventDefault(); AUDIO.sfx('click'); goTitle(); }
+    else if (S.state === 'title') { e.preventDefault(); const pb = $('btnPlay'); if (pb) pb.focus(); }
     return;
   }
   if (S.state === 'playing') {
@@ -2748,15 +2960,26 @@ function bindEvents() {
   document.addEventListener('click', e => {
     const actEl = e.target.closest ? e.target.closest('[data-action]') : null;
     if (actEl) { handleAction(actEl.dataset.action, actEl); return; }
+    // Tapping / clicking the scene or dialogue advances the story (mobile-friendly).
+    if (S.state === 'story') { if (!(S.story && S.story.paused)) storyNext(); return; }
     const lvEl = e.target.closest ? e.target.closest('[data-level]') : null;
     if (lvEl && !lvEl.disabled) startSelectedLevel(parseInt(lvEl.dataset.level, 10));
   });
   document.addEventListener('input', onVolumeInput);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', () => { S.keys.clear(); clearTouchState(); });
+  window.addEventListener('blur', () => {
+    S.keys.clear(); clearTouchState();
+    // Alt-tab / losing window focus pauses gameplay (and freezes cutscenes).
+    if (S.state === 'playing') pauseGame();
+    else if (S.state === 'story') toggleStoryPause(true);
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { S.keys.clear(); clearTouchState(); if (S.state === 'playing') pauseGame(); }
+    if (document.hidden) {
+      S.keys.clear(); clearTouchState();
+      if (S.state === 'playing') pauseGame();
+      else if (S.state === 'story') toggleStoryPause(true);
+    }
   });
   window.addEventListener('pointerdown', () => { AUDIO.unlock(); }, true);
   window.addEventListener('resize', resizeStage);
@@ -2770,6 +2993,12 @@ function bindEvents() {
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointercancel', up);
     btn.addEventListener('lostpointercapture', up);
+    // Sliding a finger off the button cancels the input, even with pointer capture.
+    btn.addEventListener('pointermove', e => {
+      if (!S.touch[key]) return;
+      const r = btn.getBoundingClientRect(), pad = 14;
+      if (e.clientX < r.left - pad || e.clientX > r.right + pad || e.clientY < r.top - pad || e.clientY > r.bottom + pad) up(e);
+    });
     btn.addEventListener('contextmenu', e => e.preventDefault());
   });
   document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#stage')) e.preventDefault(); });
@@ -2798,7 +3027,7 @@ window.__APOLLO__ = {
     const p = S.p, L = S.L;
     return {
       ready: S.ready, state: S.state, time: S.time, timeScale: S.timeScale, fps: S.debug.fps, idx: S.idx, music: AUDIO.track, audio: AUDIO.ctx ? AUDIO.ctx.state : 'none', muted: AUDIO.muted,
-      story: S.story ? { key: S.story.key, i: S.story.i, total: S.story.def.panels.length, title: S.story.def.panels[S.story.i].title, hasChapter: !!S.story.def.panels[S.story.i].chapter } : null,
+      story: S.story ? { key: S.story.key, i: S.story.i, total: S.story.def.panels.length, title: S.story.def.panels[S.story.i].title, hasChapter: !!S.story.def.panels[S.story.i].chapter, paused: !!S.story.paused } : null,
       player: p ? { x: p.x, y: p.y, vx: p.vx, vy: p.vy, onGround: p.onGround, crouching: p.crouching, facing: p.facing, health: p.health, maxHealth: p.maxHealth, invuln: p.invuln, boneCharge: p.boneCharge, hasKey: !!p.hasKey, barkCooldown: p.barkCooldown, actionLock: p.actionLock, hitFlash: p.hitFlash, hurtAnim: p.hurtAnim, dead: p.dead, god: p.god } : null,
       tier: p ? Object.assign(healthTier(p.health, p.maxHealth), { health: p.health, maxHealth: p.maxHealth }) : null,
       level: L ? {

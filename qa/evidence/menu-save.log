@@ -10,6 +10,6 @@
 [PAUSE] Restart Level resets position and clock
 [MENU] Pause -> Level Select -> chapter card starts level
 [MENU] Pause -> Title Screen OK
-[GAME OVER] Retry focus="RETRY CHECKPOINT" restored hp=100 at x=158
+[GAME OVER] Retry focus="RETRY FROM START" restored hp=100 at x=158
 [CHECKS] consoleErrors=0 pageErrors=0
 [PASS] menus/save pass complete

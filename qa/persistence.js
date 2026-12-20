@@ -100,6 +100,7 @@ function assert(c, m) { if (!c) throw new Error('ASSERT FAILED: ' + m); }
     await page.keyboard.press('Enter'); await sleep(300);
     s = await snap();
     assert(s.state === 'playing' && s.idx === 0, 'Enter on chapter 1 card starts chapter 1');
+    await page.evaluate(() => window.__APOLLO__.skipIntro()); await sleep(80);
     const x0 = s.player.x;
     await page.keyboard.down('KeyD'); await sleep(350); await page.keyboard.up('KeyD'); await sleep(80);
     s = await snap();

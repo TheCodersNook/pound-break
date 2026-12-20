@@ -277,11 +277,17 @@ async function runBossFight(s, ctx) {
     return;
   }
 
-  // Priority 2: punish the net recovery with a bark wave.
+  // Priority 2: punish the net recovery with a bark wave. Face the boss
+  // wherever he stands (he can be on either side near the closed arena wall).
   if (boss.state === 'recover') {
-    await replace('KeyA', false); await replace('KeyE', false); await replace('KeyS', false);
-    if (p.facing !== 1) { await replace('KeyD', true); return; }
-    await replace('KeyD', false);
+    await replace('KeyE', false); await replace('KeyS', false);
+    const wantDir = boss.x >= p.x ? 1 : -1;
+    if (p.facing !== wantDir) {
+      await replace(wantDir > 0 ? 'KeyA' : 'KeyD', false);
+      await replace(wantDir > 0 ? 'KeyD' : 'KeyA', true);
+      return;
+    }
+    await replace('KeyA', false); await replace('KeyD', false);
     if (p.barkCooldown <= 0.035 && p.hurtAnim <= 0.12) await tap('KeyF');
     return;
   }
@@ -293,7 +299,7 @@ async function runBossFight(s, ctx) {
 
   // Stalk: walk to the bait mark just inside Grimsby's attack range, then wait.
   if (boss.state === 'stalk') {
-    const baitX = 4348;
+    const baitX = 4700;
     await replace('KeyS', false); await replace('KeyE', false); await replace('KeyA', false);
     if (p.x < baitX - 6) { await replace('KeyD', true); }
     else if (p.x > baitX + 16) { await replace('KeyD', false); await replace('KeyA', true); }

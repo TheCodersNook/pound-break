@@ -7,6 +7,7 @@
     "menu-save": "node menu-save.js",
     "touch": "node touch.js",
     "action-hold": "node action-hold.js",
+    "regression": "node regression.js",
     "playthrough": "node playthrough.js",
     "persistence": "node persistence.js",
     "publish-check": "node publish-check.js"

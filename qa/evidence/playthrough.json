@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "elapsedSec": 134.468,
+  "elapsedSec": 147.538,
   "results": [
     {
       "level": 1,
@@ -10,7 +10,7 @@
         "bones": 5,
         "gold": 1,
         "score": 3250,
-        "time": 16.649399999999908,
+        "time": 19.23259999999989,
         "digs": 1,
         "stuns": 3,
         "checkpoints": 4
@@ -25,11 +25,11 @@
         "bonesTotal": 6,
         "gold": 1,
         "goldTotal": 2,
-        "time": 16.649399999999908,
+        "time": 19.23259999999989,
         "baseScore": 3250,
-        "timeBonus": 267,
+        "timeBonus": 262,
         "healthBonus": 300,
-        "score": 3817,
+        "score": 3812,
         "stars": 2,
         "health": 100
       }
@@ -41,8 +41,8 @@
         "toys": 4,
         "bones": 5,
         "gold": 0,
-        "score": 1825,
-        "time": 19.182649999999935,
+        "score": 2075,
+        "time": 21.115449999999985,
         "digs": 1,
         "stuns": 6,
         "checkpoints": 4
@@ -57,11 +57,11 @@
         "bonesTotal": 6,
         "gold": 0,
         "goldTotal": 2,
-        "time": 19.182649999999935,
-        "baseScore": 1825,
-        "timeBonus": 262,
+        "time": 21.115449999999985,
+        "baseScore": 2075,
+        "timeBonus": 258,
         "healthBonus": 300,
-        "score": 2387,
+        "score": 2633,
         "stars": 2,
         "health": 100
       }
@@ -70,30 +70,30 @@
       "level": 3,
       "name": "CITY NIGHTS",
       "stats": {
-        "toys": 2,
+        "toys": 3,
         "bones": 4,
         "gold": 0,
-        "score": 1875,
-        "time": 22.265499999999857,
+        "score": 2000,
+        "time": 24.598749999999953,
         "digs": 1,
-        "stuns": 4,
+        "stuns": 3,
         "checkpoints": 4
       },
       "result": {
         "level": 3,
         "idx": 2,
         "name": "CITY NIGHTS",
-        "toys": 2,
+        "toys": 3,
         "toysTotal": 8,
         "bones": 4,
         "bonesTotal": 6,
         "gold": 0,
         "goldTotal": 2,
-        "time": 22.265499999999857,
-        "baseScore": 1875,
-        "timeBonus": 255,
+        "time": 24.598749999999953,
+        "baseScore": 2000,
+        "timeBonus": 251,
         "healthBonus": 300,
-        "score": 2430,
+        "score": 2551,
         "stars": 1,
         "health": 100
       }
@@ -102,30 +102,30 @@
       "level": 4,
       "name": "RIVER RUN",
       "stats": {
-        "toys": 4,
+        "toys": 3,
         "bones": 5,
         "gold": 1,
-        "score": 3025,
-        "time": 20.26560000000005,
+        "score": 2850,
+        "time": 23.13189999999998,
         "digs": 1,
-        "stuns": 4,
+        "stuns": 3,
         "checkpoints": 4
       },
       "result": {
         "level": 4,
         "idx": 3,
         "name": "RIVER RUN",
-        "toys": 4,
+        "toys": 3,
         "toysTotal": 8,
         "bones": 5,
         "bonesTotal": 6,
         "gold": 1,
         "goldTotal": 2,
-        "time": 20.26560000000005,
-        "baseScore": 3025,
-        "timeBonus": 259,
+        "time": 23.13189999999998,
+        "baseScore": 2850,
+        "timeBonus": 254,
         "healthBonus": 300,
-        "score": 3584,
+        "score": 3404,
         "stars": 2,
         "health": 100
       }
@@ -137,10 +137,10 @@
         "toys": 4,
         "bones": 5,
         "gold": 0,
-        "score": 5500,
-        "time": 43.247500000000166,
+        "score": 5425,
+        "time": 44.79679999999969,
         "digs": 1,
-        "stuns": 5,
+        "stuns": 6,
         "checkpoints": 5
       },
       "result": {
@@ -153,11 +153,11 @@
         "bonesTotal": 6,
         "gold": 0,
         "goldTotal": 2,
-        "time": 43.247500000000166,
-        "baseScore": 5500,
-        "timeBonus": 214,
+        "time": 44.79679999999969,
+        "baseScore": 5425,
+        "timeBonus": 210,
         "healthBonus": 300,
-        "score": 6014,
+        "score": 5935,
         "stars": 2,
         "health": 100
       }
@@ -182,59 +182,64 @@
     },
     "best": {
       "1": {
-        "score": 3817,
-        "time": 16.649399999999908,
+        "score": 3812,
+        "time": 19.23259999999989,
         "toys": 7,
         "bones": 5,
         "gold": 1,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797730729343
+        "goldTotal": 2,
+        "date": 1797738611233
       },
       "2": {
-        "score": 2387,
-        "time": 19.182649999999935,
+        "score": 2633,
+        "time": 21.115449999999985,
         "toys": 4,
         "bones": 5,
         "gold": 0,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797730750169
+        "goldTotal": 2,
+        "date": 1797738634328
       },
       "3": {
-        "score": 2430,
-        "time": 22.265499999999857,
-        "toys": 2,
+        "score": 2551,
+        "time": 24.598749999999953,
+        "toys": 3,
         "bones": 4,
         "gold": 0,
         "stars": 1,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797730774279
+        "goldTotal": 2,
+        "date": 1797738661000
       },
       "4": {
-        "score": 3584,
-        "time": 20.26560000000005,
-        "toys": 4,
+        "score": 3404,
+        "time": 23.13189999999998,
+        "toys": 3,
         "bones": 5,
         "gold": 1,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797730796568
+        "goldTotal": 2,
+        "date": 1797738686618
       },
       "5": {
-        "score": 6014,
-        "time": 43.247500000000166,
+        "score": 5935,
+        "time": 44.79679999999969,
         "toys": 4,
         "bones": 5,
         "gold": 0,
         "stars": 2,
         "toysTotal": 8,
         "bonesTotal": 6,
-        "date": 1797730842003
+        "goldTotal": 2,
+        "date": 1797738733629
       }
     },
     "settings": {

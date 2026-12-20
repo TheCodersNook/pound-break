@@ -1,7 +1,7 @@
-[HOLD E / walk-up squeeze] opened=true progress=1.00 x=3824
+[HOLD E / walk-up squeeze] opened=true progress=1.00 x=3826
 [HOLD E / prompt range 110px on 135px prompt] opened=true progress=1.00 x=4070
-[HOLD E / blur + auto-repeat] progress beforeBlur=0.16 afterBlur=0.00 -> opened=true progress=1.00
+[HOLD E / blur + auto-repeat] progress beforeBlur=0.16 afterBlur=0.18 stateAfterBlur=paused -> opened=true progress=1.00
 [KEYBOARD CHECKS] consoleErrors=0 pageErrors=0
-[TOUCH action] box=81x36 heldClass="tbtn t-small t-act active" midProgress=0.34 opened=true progress=1.00
+[TOUCH action] box=162x83 heldClass="tbtn t-small t-act active" midProgress=0.32 opened=true progress=1.00
 [TOUCH CHECKS] consoleErrors=0 pageErrors=0
 [PASS] hold E keyboard, prompt-range, blur/auto-repeat and touch DIG / SQUEEZE verified

@@ -77,6 +77,10 @@ function assert(c, m) { if (!c) throw new Error('ASSERT FAILED: ' + m); }
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     await sleep(80);
     const afterBlur = (await snap()).level.blocks.find(x => x.kind === 'dig').progress;
+    const blurState = (await snap()).state;
+    // Window blur now pauses gameplay; resume, then verify auto-repeat restores E.
+    await page.evaluate(() => window.__APOLLO__.resumeGame());
+    await sleep(60);
     for (let i = 0; i < 40; i++) {
       await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', repeat: true, bubbles: true })));
       await sleep(50);
@@ -85,8 +89,9 @@ function assert(c, m) { if (!c) throw new Error('ASSERT FAILED: ' + m); }
     }
     r = await waitOpened('dig', 200);
     await page.keyboard.up('KeyE');
-    log(`[HOLD E / blur + auto-repeat] progress beforeBlur=${beforeBlur.toFixed(2)} afterBlur=${afterBlur.toFixed(2)} -> opened=${r.opened} progress=${r.progress.toFixed(2)}`);
-    assert(r.opened, 'held E recovers through auto-repeat keydowns after blur');
+    log(`[HOLD E / blur + auto-repeat] progress beforeBlur=${beforeBlur.toFixed(2)} afterBlur=${afterBlur.toFixed(2)} stateAfterBlur=${blurState} -> opened=${r.opened} progress=${r.progress.toFixed(2)}`);
+    assert(blurState === 'paused', 'window blur pauses gameplay');
+    assert(r.opened, 'held E recovers through auto-repeat keydowns after resume');
 
     log(`[KEYBOARD CHECKS] consoleErrors=${errors.length} pageErrors=${pageErrors.length}`);
     assert(errors.length === 0, 'zero console errors (keyboard)');

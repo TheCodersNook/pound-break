@@ -33,10 +33,10 @@
               <div class="howCol">
                 <h3>KEYBOARD</h3>
                 <ul class="keyList">
-                  <li><span class="keys"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span> Run</li>
-                  <li><span class="keys"><kbd>SPACE</kbd> / <kbd>W</kbd></span> Jump (hold for higher)</li>
-                  <li><span class="keys"><kbd>S</kbd> / <kbd>↓</kbd></span> Crouch, sneak &amp; fit under low bars</li>
-                  <li><span class="keys"><kbd>F</kbd></span> Bark — stun wardens and guard dogs</li>
+                  <li><span class="keys"><kbd>A</kbd><kbd>D</kbd> / <kbd>← LEFT</kbd><kbd>RIGHT →</kbd></span> Run</li>
+                  <li><span class="keys"><kbd>SPACE</kbd> / <kbd>W</kbd> / <kbd>↑ UP</kbd></span> Jump (hold for higher)</li>
+                  <li><span class="keys"><kbd>S</kbd> / <kbd>↓ DOWN</kbd></span> Crouch, sneak &amp; fit under low bars</li>
+                  <li><span class="keys"><kbd>F</kbd> / <kbd>J</kbd></span> Bark (hold to keep barking) — stun wardens and guard dogs</li>
                   <li><span class="keys"><kbd>E</kbd></span> Hold to dig dirt piles or squeeze through gaps</li>
                   <li><span class="keys"><kbd>P</kbd> / <kbd>ESC</kbd></span> Pause</li>
                   <li><span class="keys"><kbd>M</kbd></span> Mute / unmute</li>
@@ -45,12 +45,12 @@
               <div class="howCol">
                 <h3>ON THE JOURNEY</h3>
                 <ul class="tips">
-                  <li><b>Bones</b> mend Apollo: every 3 bones restores health (or adds bonus score at full health).</li>
-                  <li><b>Lost toys</b> add score and earn stars. Find all 8 for 3 stars.</li>
-                  <li><b>Golden paws</b> are hidden bonus markers.</li>
+                  <li><b>Bones</b> mend Apollo: every 3 bones restores 25 health (or +250 score at full health).</li>
+                  <li><b>Stars:</b> lost toys, bones and golden paws all count. Find every collectible in a chapter for 3 stars.</li>
+                  <li><b>Golden paws</b> are hidden bonus markers worth +500 score.</li>
                   <li><b>Scent paws</b> show the way home. Checkpoints refill health.</li>
                   <li><b>Stealth:</b> crouching shrinks what guards can see. Jump over traffic and traps.</li>
-                  <li><b>Boss:</b> bark when Warden Grimsby lowers his net. While he winds up, keep away.</li>
+                  <li><b>Boss:</b> dodge Warden Grimsby's net swing, then bark while his net is down. While he winds up, keep away.</li>
                 </ul>
                 <p class="touchNote">On a touch screen, use the on-screen buttons: move, jump, sneak, bark, and dig/squeeze.</p>
               </div>
@@ -70,7 +70,7 @@
               <div><b>Warden Grimsby</b><span>the City Pound</span></div>
               <div><b>Biscuit · Old Duke · Pepper</b><span>fellow pound dogs</span></div>
             </div>
-            <p><b>APOLLO: Pound Break</b> is a hand-drawn storybook platformer about one dog, one long scent trail, and the people waiting at the other end.</p>
+            <p><b>Created by The Coder's Nook.</b> <b>APOLLO: Pound Break</b> is a hand-drawn storybook platformer about one dog, one long scent trail, and the people waiting at the other end.</p>
             <p>Art: the hand-made APOLLO asset pack. Audio: original WebAudio music and effects. Engine: custom HTML5 canvas at 60 fps.</p>
             <p class="smallNote">Dogs never speak English in this game. Barks, tail wags and thought bubbles say enough. No external libraries, no network connections, one self-contained HTML file.</p>
             <div class="panelActions"><button class="btn" data-action="back">BACK</button></div>
@@ -148,6 +148,7 @@
               <button class="btn btn-gold btn-big" id="btnRetry" data-action="retry">RETRY CHECKPOINT</button>
               <button class="btn" data-action="restart">RESTART LEVEL</button>
               <button class="btn btn-ghost" data-action="levels">LEVEL SELECT</button>
+              <button class="btn btn-ghost" data-action="title">TITLE SCREEN</button>
             </div>
           </div>
         </div>
@@ -177,6 +178,7 @@
     </div>
 
     <div id="storyUI" aria-live="polite">
+      <div id="storyPauseNote">PAUSED · Press P to resume</div>
       <div class="storyMain">
         <div class="storyHead"><span id="storyKicker">STORY</span><span id="storyDots"></span></div>
         <h3 id="storyTitle"></h3>
@@ -206,6 +208,6 @@
       </div>
     </div>
 
-    <div id="rotateHint">Rotate your device for a wider view.</div>
+    <div id="rotateHint"><span>Rotate your device for a wider view.</span></div>
   </div>
 </div>

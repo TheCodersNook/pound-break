@@ -1,0 +1,13 @@
+[TITLE] clean logo loaded, PLAY label, Esc focuses PLAY
+[STORY TYPING] complete-first works (33 -> 97 chars, panel 0 -> 1)
+[STORY INPUT] P pause/resume, M mute/unmute, tap-to-advance work
+[INTRO] dx during banner=0.00, after skip=95.9
+[HOLD INPUT] jump takeoffs=3, barks=6 in ~2s holds
+[HEALTH] tiers={"25":"red","26":"yellow","75":"yellow","76":"green"} pixelFull=244,78,65 pixelEmpty=17,29,41
+[SAVE MERGE] best toys=1 stars=1 score=749; 1-toy run stars=1
+[DIG] pass-through works; moving cancelled hold (x 4120 -> 4031)
+[FALL] health after low-HP fall=40; 85 HP minus fall (fixture drop callback)=85
+[BOSS ARENA] retreat x=4467 >= 4466, boss active=true hp=5 state=stalk
+[PORTRAIT] hint display=block fontSize=15.1px; 5 cards inside stage (390px wide); 280px stage fits (0..280)
+[CHECKS] consoleErrors=0 pageErrors=0
+[PASS] regression checks complete

@@ -57,6 +57,9 @@ function assert(c, m) { if (!c) throw new Error('ASSERT FAILED: ' + m); }
     }
     log('[TOUCH UI] button boxes: ' + Object.entries(boxes).map(([k, b]) => `${k} ${b.width.toFixed(0)}x${b.height.toFixed(0)}`).join(', '));
 
+    // Chapter banner is a short movement lock; skip it for the control checks.
+    await page.evaluate(() => window.__APOLLO__.skipIntro()); await sleep(80);
+
     // MOVE RIGHT (hold) + active visual state while held.
     const x0 = (await snap()).player.x;
     const rRes = await hold('[data-touch="right"]', 450);

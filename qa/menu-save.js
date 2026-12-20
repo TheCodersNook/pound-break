@@ -94,9 +94,10 @@ function assert(c, m) { if (!c) throw new Error('ASSERT FAILED: ' + m); }
 
     // Start via keyboard and verify AudioContext unlocks on a real key press.
     await tabTo('PLAY', a => a.id === 'btnPlay'); await page.keyboard.press('Enter'); await sleep(200);
-    for (let i = 0; i < 8; i++) { s = await snap(); if (s.state !== 'story') break; await page.keyboard.press('Space'); await sleep(160); }
+    for (let i = 0; i < 14; i++) { s = await snap(); if (s.state !== 'story') break; await page.keyboard.press('Space'); await sleep(140); }
     s = await snap(); assert(s.state === 'playing' && s.idx === 0, 'playing level 1');
     log(`[AUDIO] state=${s.audio} track=${s.music} after keyboard unlock`);
+    await page.evaluate(() => window.__APOLLO__.skipIntro()); await sleep(80);
 
     // Pause freezes level time; P resumes.
     await sleep(300);

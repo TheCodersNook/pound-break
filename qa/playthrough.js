@@ -58,10 +58,14 @@ async function advanceStory(page, label) {
       log(`[KEY] Story ${label} finished -> state=${s.state}`);
       return panels;
     }
-    panels.push({ key: s.story.key, i: s.story.i, title: s.story.title, chapter: s.story.hasChapter });
-    log(`[STORY] ${s.story.key} ${s.story.i + 1}/${s.story.total}: ${s.story.title}${s.story.hasChapter ? ' [chapter card]' : ''}`);
+    const last = panels[panels.length - 1];
+    if (!last || last.key !== s.story.key || last.i !== s.story.i) {
+      panels.push({ key: s.story.key, i: s.story.i, title: s.story.title, chapter: s.story.hasChapter });
+      log(`[STORY] ${s.story.key} ${s.story.i + 1}/${s.story.total}: ${s.story.title}${s.story.hasChapter ? ' [chapter card]' : ''}`);
+    }
+    // First Space completes the typewriter line, second advances the panel.
     await page.keyboard.press('Space');
-    await sleep(190);
+    await sleep(120);
   }
   throw new Error('Story did not finish: ' + label);
 }

@@ -23,11 +23,11 @@ python3 -m http.server 3000
 | Jump | `Space`, `W` or `↑` | JUMP |
 | Crouch / sneak | `S` or `↓` | SNEAK |
 | Bark | `F` or `J` | BARK |
-| Interact (dig / squeeze / read signs) | Hold `E` or `K` | Hold DIG / SQUEEZE |
+| Interact (dig / squeeze / read signs) | Hold `E` or `K` (walking cancels the hold) | Hold DIG / SQUEEZE |
 | Pause | `P` or `Esc` | HUD pause button |
 | Mute | `M` | Sound button |
 
-Hold `E` on a dirt pile or squeeze gap. It works anywhere the on-screen hold prompt is visible. Menus work with `Tab`, `Enter` / `Space` and `Esc` / `Backspace`. Touch controls appear automatically on touch devices (or add `?touch=1`).
+Hold `E` on a dirt pile or squeeze gap. It works anywhere the on-screen hold prompt is visible, and pressing a new direction cancels the hold. Hold `F` to bark again as soon as the cooldown ends, and hold `Space` to hop again on landing. Menus work with `Tab`, `Enter` / `Space` and `Esc` / `Backspace`. Touch controls appear automatically on touch devices (or add `?touch=1`).
 
 ## Rebuild
 
@@ -35,13 +35,13 @@ Hold `E` on a dirt pile or squeeze gap. It works anywhere the on-screen hold pro
 python3 build.py
 ```
 
-`build.py` reads `src/template.html`, `src/style.css`, `src/body.html`, `src/game.js` and every PNG in `assets/`, then writes the single self-contained `index.html` (5,951,790 bytes, SHA-256 `442d009a93821c193ef40c9f4044a8d360df8d48295502bf4d2d4c02a10348de`).
+`build.py` reads `src/template.html`, `src/style.css`, `src/body.html`, `src/game.js` and every PNG in `assets/`, then writes the single self-contained `index.html` (6,011,477 bytes, SHA-256 `dc867936bc6bc159aa01122e6334d8e5469b5b5a9d1ac39ba28edac2eaee10ac`).
 
 ## QA
 
-- [`QA-LOG.md`](QA-LOG.md) — five QA passes, the follow-up hold-E fix, and known gaps.
+- [`QA-LOG.md`](QA-LOG.md) — QA passes, the hold-E fix, the 94-defect playtest report fixes, and known gaps.
 - [`AAA-CHECKLIST.md`](AAA-CHECKLIST.md) — checklist with only verified items ticked.
-- [`qa/`](qa/) — Playwright harness (`bot.js`, `playthrough.js`, `touch.js`, `menu-save.js`, `persistence.js`, `action-hold.js`, `publish-check.js`) and raw evidence in [`qa/evidence/`](qa/evidence/).
+- [`qa/`](qa/) — Playwright harness (`bot.js`, `playthrough.js`, `touch.js`, `menu-save.js`, `persistence.js`, `action-hold.js`, `regression.js`, `publish-check.js`) and raw evidence in [`qa/evidence/`](qa/evidence/).
 
 To rerun the harness: serve the repo at `http://127.0.0.1:3000/index.html`, then
 
@@ -54,6 +54,7 @@ node touch.js            # CDP touch controls
 node menu-save.js        # menus, pause, restart, game over, save
 node action-hold.js      # hold-E prompt reach, blur/auto-repeat, touch DIG / SQUEEZE
 node persistence.js      # reload/resume, level select stats, PLAY AGAIN (~30 s)
+node regression.js       # playtest-report fixes: health bar, best-save merge, story typing, boss arena wall, portrait UI, hold inputs
 node publish-check.js    # offline file:// boot + static self-contained scan
 ```
 
