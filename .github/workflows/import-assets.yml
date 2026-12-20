@@ -1,0 +1,53 @@
+name: One-time asset import
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download prepared bundle and verify hashes
+        env:
+          BUNDLE_PAGE_URL: https://tmpfiles.org/wpAusxYEbzfk/apollo-bundle.tar.gz
+          BUNDLE_SHA256: 08ef855d3d4402a3a2b1213f86e9a4ed63a8b85c5dbf0a60337819971776ddb3
+          INDEX_SHA256: 536f2fdfebe137d43f8a5cd682420e2a36e77d3c3d34d4269c5d6683fe1a0dd9
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 --retry-delay 3 -A "Mozilla/5.0" "$BUNDLE_PAGE_URL" -o /tmp/bundle-page.html
+          DL_URL="$(grep -oE 'https://tmpfiles\.org/dl/[^"]+/apollo-bundle\.tar\.gz' /tmp/bundle-page.html | head -n 1)"
+          test -n "$DL_URL"
+          curl -fL --retry 4 --retry-delay 3 -A "Mozilla/5.0" "$DL_URL" -o /tmp/apollo-bundle.tar.gz
+          echo "$BUNDLE_SHA256  /tmp/apollo-bundle.tar.gz" | sha256sum -c -
+          rm -rf /tmp/apollo-bundle && mkdir -p /tmp/apollo-bundle
+          tar -xzf /tmp/apollo-bundle.tar.gz -C /tmp/apollo-bundle
+          cp -a /tmp/apollo-bundle/. .
+          test "$(find assets -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 141
+          echo "$INDEX_SHA256  index.html" | sha256sum -c -
+          echo "0cdbaaf0ea326417d62df10b313b9d335d2c2d08f9bcc74589bb94b2626b9437  original/apollo-pound-break-v1.html" | sha256sum -c -
+          echo "db424540957ca9dda1db31feaa02b0a7c14d9648a47b4bf07c445539f560eb67  original/APOLLO-Pound-Break-v1.zip" | sha256sum -c -
+          ls -la
+          du -sh assets qa/evidence original
+      - name: Commit imported project files
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Add APOLLO: Pound Break sources, assets, QA evidence and built game"
+            git push
+          fi
