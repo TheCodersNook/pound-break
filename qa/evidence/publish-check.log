@@ -1,0 +1,10 @@
+[BUILD] index.html bytes=5951433 (5.68 MiB) sha256=536f2fdfebe137d43f8a5cd682420e2a36e77d3c3d34d4269c5d6683fe1a0dd9
+[BUILD] embeddedAssets=141 badDataUris=0 dataUrisInFile=142 scriptTags=2
+[STATIC] httpUrls=0 externalResourceRefs=0
+[FILE BOOT] state=title overlay=screenTitle fps=54.0 saveUnlocked=1
+[IMAGES] domImgs=29 withSrc=26 dataUri=26 dormantPlaceholders=completeMedal,koBanner,koPortrait broken=0 canvas=1280x720
+[FILE PLAY] after opening story: state=playing idx=0 level=1 hp=100
+[IMAGES] broken runtime images=0
+[NETWORK] totalRequests=1 fileRequests=1 dataRequests=0 externalRequests=0
+[CHECKS] consoleErrors=0 consoleWarnings=0 pageErrors=0 failedRequests=0
+[PASS] publish dry run passed: self-contained file boots and plays offline

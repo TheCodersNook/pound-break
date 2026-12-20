@@ -1,0 +1,12 @@
+{
+  "bytes": 5951433,
+  "sha256": "536f2fdfebe137d43f8a5cd682420e2a36e77d3c3d34d4269c5d6683fe1a0dd9",
+  "embeddedAssets": 141,
+  "httpUrls": 0,
+  "externalResourceRefs": 0,
+  "requests": [
+    "file:///workspace/chats/41bbf8deb8dc7861a29692ea/index.html"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

@@ -1,0 +1,246 @@
+{
+  "ok": true,
+  "elapsedSec": 152.775,
+  "results": [
+    {
+      "level": 1,
+      "name": "KENNEL BREAK",
+      "stats": {
+        "toys": 7,
+        "bones": 5,
+        "gold": 1,
+        "score": 3250,
+        "time": 16.78269999999994,
+        "digs": 1,
+        "stuns": 3,
+        "checkpoints": 4
+      },
+      "result": {
+        "level": 1,
+        "idx": 0,
+        "name": "KENNEL BREAK",
+        "toys": 7,
+        "toysTotal": 8,
+        "bones": 5,
+        "bonesTotal": 6,
+        "gold": 1,
+        "goldTotal": 2,
+        "time": 16.78269999999994,
+        "baseScore": 3250,
+        "timeBonus": 266,
+        "healthBonus": 300,
+        "score": 3816,
+        "stars": 2,
+        "health": 100
+      }
+    },
+    {
+      "level": 2,
+      "name": "YARD RUN",
+      "stats": {
+        "toys": 4,
+        "bones": 5,
+        "gold": 0,
+        "score": 1825,
+        "time": 19.199199999999966,
+        "digs": 1,
+        "stuns": 6,
+        "checkpoints": 4
+      },
+      "result": {
+        "level": 2,
+        "idx": 1,
+        "name": "YARD RUN",
+        "toys": 4,
+        "toysTotal": 8,
+        "bones": 5,
+        "bonesTotal": 6,
+        "gold": 0,
+        "goldTotal": 2,
+        "time": 19.199199999999966,
+        "baseScore": 1825,
+        "timeBonus": 262,
+        "healthBonus": 300,
+        "score": 2387,
+        "stars": 2,
+        "health": 100
+      }
+    },
+    {
+      "level": 3,
+      "name": "CITY NIGHTS",
+      "stats": {
+        "toys": 2,
+        "bones": 4,
+        "gold": 0,
+        "score": 2025,
+        "time": 38.63099999999994,
+        "digs": 1,
+        "stuns": 10,
+        "checkpoints": 4
+      },
+      "result": {
+        "level": 3,
+        "idx": 2,
+        "name": "CITY NIGHTS",
+        "toys": 2,
+        "toysTotal": 8,
+        "bones": 4,
+        "bonesTotal": 6,
+        "gold": 0,
+        "goldTotal": 2,
+        "time": 38.63099999999994,
+        "baseScore": 2025,
+        "timeBonus": 223,
+        "healthBonus": 300,
+        "score": 2548,
+        "stars": 1,
+        "health": 100
+      }
+    },
+    {
+      "level": 4,
+      "name": "RIVER RUN",
+      "stats": {
+        "toys": 4,
+        "bones": 5,
+        "gold": 1,
+        "score": 3025,
+        "time": 20.431500000000113,
+        "digs": 1,
+        "stuns": 4,
+        "checkpoints": 4
+      },
+      "result": {
+        "level": 4,
+        "idx": 3,
+        "name": "RIVER RUN",
+        "toys": 4,
+        "toysTotal": 8,
+        "bones": 5,
+        "bonesTotal": 6,
+        "gold": 1,
+        "goldTotal": 2,
+        "time": 20.431500000000113,
+        "baseScore": 3025,
+        "timeBonus": 259,
+        "healthBonus": 300,
+        "score": 3584,
+        "stars": 2,
+        "health": 100
+      }
+    },
+    {
+      "level": 5,
+      "name": "HOMEWARD",
+      "stats": {
+        "toys": 4,
+        "bones": 5,
+        "gold": 0,
+        "score": 5500,
+        "time": 44.26360000000002,
+        "digs": 1,
+        "stuns": 5,
+        "checkpoints": 5
+      },
+      "result": {
+        "level": 5,
+        "idx": 4,
+        "name": "HOMEWARD",
+        "toys": 4,
+        "toysTotal": 8,
+        "bones": 5,
+        "bonesTotal": 6,
+        "gold": 0,
+        "goldTotal": 2,
+        "time": 44.26360000000002,
+        "baseScore": 5500,
+        "timeBonus": 211,
+        "healthBonus": 300,
+        "score": 6011,
+        "stars": 2,
+        "health": 100
+      }
+    }
+  ],
+  "endingPanels": 4,
+  "cards": 5,
+  "consoleMessages": [],
+  "pageErrors": [],
+  "requests": [
+    "http://127.0.0.1:3000/index.html"
+  ],
+  "failedRequests": [],
+  "saved": {
+    "unlocked": 5,
+    "completed": {
+      "1": true,
+      "2": true,
+      "3": true,
+      "4": true,
+      "5": true
+    },
+    "best": {
+      "1": {
+        "score": 3816,
+        "time": 16.78269999999994,
+        "toys": 7,
+        "bones": 5,
+        "gold": 1,
+        "stars": 2,
+        "toysTotal": 8,
+        "bonesTotal": 6,
+        "date": 1797728135155
+      },
+      "2": {
+        "score": 2387,
+        "time": 19.199199999999966,
+        "toys": 4,
+        "bones": 5,
+        "gold": 0,
+        "stars": 2,
+        "toysTotal": 8,
+        "bonesTotal": 6,
+        "date": 1797728155974
+      },
+      "3": {
+        "score": 2548,
+        "time": 38.63099999999994,
+        "toys": 2,
+        "bones": 4,
+        "gold": 0,
+        "stars": 1,
+        "toysTotal": 8,
+        "bonesTotal": 6,
+        "date": 1797728196564
+      },
+      "4": {
+        "score": 3584,
+        "time": 20.431500000000113,
+        "toys": 4,
+        "bones": 5,
+        "gold": 1,
+        "stars": 2,
+        "toysTotal": 8,
+        "bonesTotal": 6,
+        "date": 1797728219236
+      },
+      "5": {
+        "score": 6011,
+        "time": 44.26360000000002,
+        "toys": 4,
+        "bones": 5,
+        "gold": 0,
+        "stars": 2,
+        "toysTotal": 8,
+        "bonesTotal": 6,
+        "date": 1797728265786
+      }
+    },
+    "settings": {
+      "muted": false,
+      "music": 0.55,
+      "sfx": 0.75
+    }
+  }
+}

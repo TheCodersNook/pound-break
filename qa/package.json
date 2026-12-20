@@ -1,0 +1,16 @@
+{
+  "name": "apollo-pound-break-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright QA harness for APOLLO: Pound Break",
+  "scripts": {
+    "menu-save": "node menu-save.js",
+    "touch": "node touch.js",
+    "playthrough": "node playthrough.js",
+    "persistence": "node persistence.js",
+    "publish-check": "node publish-check.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

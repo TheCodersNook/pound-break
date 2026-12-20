@@ -1,0 +1,211 @@
+<div id="viewport">
+  <div id="stage" aria-label="APOLLO: Pound Break — a storybook platformer">
+    <canvas id="game" width="1280" height="720"></canvas>
+
+    <div id="overlay">
+      <section class="screen" id="screenTitle" aria-label="Title screen">
+        <img id="titleLogo" alt="APOLLO: Pound Break">
+        <div class="titleTag">A dog. A long way home.</div>
+        <div class="titlePanel">
+          <button class="btn btn-gold btn-big" id="btnPlay" data-action="play">PLAY</button>
+          <button class="btn" id="btnLevels" data-action="levels">LEVEL SELECT</button>
+          <div class="row2">
+            <button class="btn btn-small" id="btnHow" data-action="howto">HOW TO PLAY</button>
+            <button class="btn btn-small" id="btnCredits" data-action="credits">CREDITS</button>
+          </div>
+        </div>
+        <div class="titleSound">
+          <button class="miniSound" id="titleSound" data-action="mute" title="Mute or unmute (M)"><img alt="Sound"></button>
+          <div class="sliders">
+            <label>Music <input type="range" class="vol-music" id="titleMusic" min="0" max="1" step="0.05" value="0.55"></label>
+            <label>SFX <input type="range" class="vol-sfx" id="titleSfx" min="0" max="1" step="0.05" value="0.75"></label>
+          </div>
+        </div>
+        <div class="versionTag">A storybook platformer · v1.0</div>
+      </section>
+
+      <section class="screen panel-screen" id="screenHow" aria-label="How to play">
+        <div class="backdrop">
+          <div class="panel panel-wide">
+            <h2>HOW TO PLAY</h2>
+            <p class="lead">Help Apollo escape the pound and follow the scent of home.</p>
+            <div class="howGrid">
+              <div class="howCol">
+                <h3>KEYBOARD</h3>
+                <ul class="keyList">
+                  <li><span class="keys"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span> Run</li>
+                  <li><span class="keys"><kbd>SPACE</kbd> / <kbd>W</kbd></span> Jump (hold for higher)</li>
+                  <li><span class="keys"><kbd>S</kbd> / <kbd>↓</kbd></span> Crouch, sneak &amp; fit under low bars</li>
+                  <li><span class="keys"><kbd>F</kbd></span> Bark — stun wardens and guard dogs</li>
+                  <li><span class="keys"><kbd>E</kbd></span> Hold to dig dirt piles or squeeze through gaps</li>
+                  <li><span class="keys"><kbd>P</kbd> / <kbd>ESC</kbd></span> Pause</li>
+                  <li><span class="keys"><kbd>M</kbd></span> Mute / unmute</li>
+                </ul>
+              </div>
+              <div class="howCol">
+                <h3>ON THE JOURNEY</h3>
+                <ul class="tips">
+                  <li><b>Bones</b> mend Apollo: every 3 bones restores health (or adds bonus score at full health).</li>
+                  <li><b>Lost toys</b> add score and earn stars. Find all 8 for 3 stars.</li>
+                  <li><b>Golden paws</b> are hidden bonus markers.</li>
+                  <li><b>Scent paws</b> show the way home. Checkpoints refill health.</li>
+                  <li><b>Stealth:</b> crouching shrinks what guards can see. Jump over traffic and traps.</li>
+                  <li><b>Boss:</b> bark when Warden Grimsby lowers his net. While he winds up, keep away.</li>
+                </ul>
+                <p class="touchNote">On a touch screen, use the on-screen buttons: move, jump, sneak, bark, and dig/squeeze.</p>
+              </div>
+            </div>
+            <div class="panelActions"><button class="btn" data-action="back">BACK</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="screenCredits" aria-label="Credits">
+        <div class="backdrop">
+          <div class="panel panel-medium">
+            <h2>CREDITS</h2>
+            <div class="creditCast">
+              <div><b>Apollo</b><span>a very good dog</span></div>
+              <div><b>Maya &amp; Sam</b><span>his owners</span></div>
+              <div><b>Warden Grimsby</b><span>the City Pound</span></div>
+              <div><b>Biscuit · Old Duke · Pepper</b><span>fellow pound dogs</span></div>
+            </div>
+            <p><b>APOLLO: Pound Break</b> is a hand-drawn storybook platformer about one dog, one long scent trail, and the people waiting at the other end.</p>
+            <p>Art: the hand-made APOLLO asset pack. Audio: original WebAudio music and effects. Engine: custom HTML5 canvas at 60 fps.</p>
+            <p class="smallNote">Dogs never speak English in this game. Barks, tail wags and thought bubbles say enough. No external libraries, no network connections, one self-contained HTML file.</p>
+            <div class="panelActions"><button class="btn" data-action="back">BACK</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="screenLevels" aria-label="Level select">
+        <div class="backdrop">
+          <div class="panel panel-wide">
+            <h2>LEVEL SELECT</h2>
+            <p class="lead">Chapters unlock as Apollo finds his way home. Replay any unlocked chapter to improve your stars.</p>
+            <div class="levelGrid" id="levelGrid"></div>
+            <div class="panelActions"><button class="btn" data-action="back">BACK</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="screenPause" aria-label="Paused">
+        <div class="backdrop">
+          <div class="panel panel-small">
+            <h2>PAUSED</h2>
+            <p class="lead">Take a breath. Home is still waiting.</p>
+            <div class="soundRow">
+              <button class="icon-btn" id="pauseSound" data-action="mute" title="Mute or unmute"><img alt="Sound"></button>
+              <div class="sliders">
+                <label>Music <input type="range" class="vol-music" id="pauseMusic" min="0" max="1" step="0.05" value="0.55"></label>
+                <label>SFX <input type="range" class="vol-sfx" id="pauseSfx" min="0" max="1" step="0.05" value="0.75"></label>
+              </div>
+            </div>
+            <div class="stack">
+              <button class="btn btn-gold" id="btnResume" data-action="resume">RESUME</button>
+              <button class="btn" id="btnRestart" data-action="restart">RESTART LEVEL</button>
+              <button class="btn" id="btnPauseLevels" data-action="levels">LEVEL SELECT</button>
+              <button class="btn btn-ghost" id="btnPauseTitle" data-action="title">TITLE SCREEN</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="screenComplete" aria-label="Level complete">
+        <div class="backdrop">
+          <div class="panel panel-result">
+            <div class="resultHead">
+              <div>
+                <div class="eyebrow" id="completeEyebrow">LEVEL COMPLETE</div>
+                <h2 id="completeTitle">KENNEL BREAK</h2>
+              </div>
+              <img id="completeMedal" class="medal" alt="Medal">
+            </div>
+            <div class="starRow" id="completeStars"></div>
+            <div class="statGrid" id="completeStats"></div>
+            <div class="panelActions">
+              <button class="btn btn-gold btn-big" id="btnNextLevel" data-action="next-level">NEXT CHAPTER →</button>
+              <button class="btn" data-action="replay">REPLAY</button>
+              <button class="btn btn-ghost" data-action="levels">LEVEL SELECT</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="screenGameOver" aria-label="Game over">
+        <div class="backdrop">
+          <div class="panel panel-result koPanel">
+            <img id="koBanner" class="koBanner" alt="K.O.!">
+            <div class="koRow">
+              <img id="koPortrait" class="koPortrait" alt="Apollo knocked out">
+              <div>
+                <h2>APOLLO LOST HIS WAY</h2>
+                <p class="lead" id="gameoverLine">But a good dog never gives up. Try again from the last checkpoint.</p>
+                <div class="statGrid compact" id="gameoverStats"></div>
+              </div>
+            </div>
+            <div class="panelActions">
+              <button class="btn btn-gold btn-big" id="btnRetry" data-action="retry">RETRY CHECKPOINT</button>
+              <button class="btn" data-action="restart">RESTART LEVEL</button>
+              <button class="btn btn-ghost" data-action="levels">LEVEL SELECT</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen panel-screen" id="screenEnding" aria-label="Ending and journey stats">
+        <div class="backdrop">
+          <div class="panel panel-wide endingPanel">
+            <div class="endingTop">
+              <img id="endingTrophy" class="trophy" alt="Golden paw trophy">
+              <div>
+                <div class="eyebrow">HOME AT LAST</div>
+                <h2>APOLLO IS HOME</h2>
+                <p class="lead">The scent trail ends at his own front door. Maya and Sam hold him close, and the whole house smells like love.</p>
+              </div>
+            </div>
+            <div class="endingStats" id="endingStats"></div>
+            <div class="chapterMedals" id="endingMedals"></div>
+            <div class="panelActions">
+              <button class="btn btn-gold btn-big" data-action="play-again">PLAY AGAIN</button>
+              <button class="btn" data-action="levels">LEVEL SELECT</button>
+              <button class="btn btn-ghost" data-action="title">TITLE SCREEN</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="storyUI" aria-live="polite">
+      <div class="storyMain">
+        <div class="storyHead"><span id="storyKicker">STORY</span><span id="storyDots"></span></div>
+        <h3 id="storyTitle"></h3>
+        <p id="storyText"></p>
+      </div>
+      <div class="storyActions">
+        <button class="btn btn-gold btn-small" id="storyNext" data-action="story-next">NEXT →</button>
+        <button class="btn btn-ghost btn-small" id="storySkip" data-action="story-skip">SKIP</button>
+      </div>
+    </div>
+
+    <div id="hudButtons">
+      <button class="icon-btn" id="hudSound" data-action="mute" title="Mute or unmute (M)"><img alt="Sound"></button>
+      <button class="icon-btn" id="hudPause" data-action="pause" title="Pause (P or Esc)"><img alt="Pause"></button>
+    </div>
+
+    <div id="touchControls" aria-label="Touch controls">
+      <div class="touchLeft">
+        <button class="tbtn t-dir" data-touch="left" aria-label="Move left">◀</button>
+        <button class="tbtn t-dir" data-touch="right" aria-label="Move right">▶</button>
+      </div>
+      <div class="touchRight">
+        <button class="tbtn t-small t-sneak" data-touch="down" aria-label="Sneak / crouch">SNEAK</button>
+        <button class="tbtn t-small t-act" data-touch="action" aria-label="Dig or squeeze">DIG / SQUEEZE</button>
+        <button class="tbtn t-mid t-bark" data-touch="bark" aria-label="Bark">BARK</button>
+        <button class="tbtn t-big t-jump" data-touch="jump" aria-label="Jump">JUMP</button>
+      </div>
+    </div>
+
+    <div id="rotateHint">Rotate your device for a wider view.</div>
+  </div>
+</div>

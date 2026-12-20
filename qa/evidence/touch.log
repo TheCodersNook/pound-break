@@ -1,0 +1,12 @@
+[BOOT] touch device detected; title screen
+[TOUCH UI] controls active: ◀, ▶, SNEAK, DIG / SQUEEZE, BARK, JUMP
+[TOUCH UI] button boxes: left 88x88, right 88x88, down 63x36, bark 60x60, jump 86x86, action 81x36
+[MOVE RIGHT] x 130 -> 266, vx=335, heldClass="tbtn t-dir active"
+[MOVE LEFT] x 298 -> 190, vx=-335
+[JUMP] y 612 -> 545 (air) -> 612 (landed)
+[CROUCH] held=true released=false
+[BARK] cooldown 0.00 -> 0.21
+[MULTI-TOUCH] RIGHT+JUMP x 152 -> 305, y 612 -> 506 -> 612
+[TOUCH UI] HUD pause / resume taps work
+[CHECKS] consoleErrors=0 pageErrors=0 requests=1
+[PASS] touch controls pass complete
