@@ -4,7 +4,9 @@ A hand-drawn, single-file browser platformer. Apollo escapes five chapters of th
 
 ## Play
 
-Open [`index.html`](index.html) in a modern browser. It is fully self-contained: all 141 hand-drawn PNG assets, styles, code and the favicon are embedded, and it makes zero external requests. It runs offline straight from disk.
+Play online: **https://thecodersnook.github.io/pound-break/**
+
+Or open [`index.html`](index.html) in a modern browser. It is fully self-contained: all 141 hand-drawn PNG assets, styles, code and the favicon are embedded, and it makes zero external requests. It runs offline straight from disk.
 
 To serve it locally instead:
 
